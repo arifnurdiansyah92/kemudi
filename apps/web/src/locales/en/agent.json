@@ -692,7 +692,7 @@
   },
   "intake": {
     "title": "Intake",
-    "intro": "Paste a brief, meeting notes or a client email, or add a document. Kemudi drafts user stories for you to check and edit, then creates them in the backlog.",
+    "intro": "Paste a brief, meeting notes or a client email, or add a document or a requirements spreadsheet. Kemudi drafts user stories for you to check and edit, then creates them in the backlog.",
     "agentOff": {
       "title": "Awak is off for this project",
       "body": "Stories are still created. Ready ones wait until Awak is turned on.",
@@ -702,10 +702,10 @@
       "text": "Text",
       "textPlaceholder": "Paste the brief, notes or email here",
       "file": "Document",
-      "drop": "Drop a PDF or DOCX here, or",
+      "drop": "Drop a PDF, DOCX, Excel (XLSX) or CSV file here, or",
       "browse": "choose a file",
       "removeFile": "Remove {{file}}",
-      "badFile": "Only PDF and DOCX files can be read.",
+      "badFile": "Only PDF, DOCX, XLSX and CSV files can be read. Save older .xls files as .xlsx first.",
       "language": "Story language",
       "submit": "Draft stories",
       "drafting": "Reading the project's code and drafting stories. This can take a minute or two.",

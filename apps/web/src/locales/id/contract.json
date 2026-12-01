@@ -12,7 +12,7 @@
   "unavailable": "Kemudi AI tidak dapat dihubungi. Pastikan orchestrator dan Hermes berjalan.",
   "upload": {
     "title": "Dokumen kontrak",
-    "description": "Unggah SOW atau SPK yang sudah ditandatangani (PDF atau DOCX). Kemudi membacanya menjadi bagian bernomor yang dirujuk oleh baseline.",
+    "description": "Unggah SOW atau SPK yang sudah ditandatangani (PDF, DOCX, Excel, atau CSV). Kemudi membacanya menjadi bagian bernomor yang dirujuk oleh baseline.",
     "file": "Dokumen",
     "language": "Bahasa kerja",
     "languageHint": "Teks AI untuk proyek ini ditulis dalam bahasa ini.",

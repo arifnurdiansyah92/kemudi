@@ -149,6 +149,29 @@ def test_draft_needs_text_or_file(intake):
     assert r.status_code == 400
 
 
+def test_draft_reads_an_excel_file(intake):
+    import io
+
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    wb.active.append(["Fitur", "Prioritas"])
+    wb.active.append(["Badge di kartu", "Tinggi"])
+    buf = io.BytesIO()
+    wb.save(buf)
+    r = intake.post("/projects/demo/intake/draft", headers=MEMBER, data={"lang": "id"},
+                    files={"file": ("kebutuhan.xlsx", buf.getvalue())})
+    assert r.status_code == 200, r.text
+    _, _, prompt = intake.llm.calls[-1]
+    assert "Fitur: Badge di kartu; Prioritas: Tinggi" in prompt
+
+
+def test_draft_rejects_unreadable_file(intake):
+    r = intake.post("/projects/demo/intake/draft", headers=MEMBER, data={"lang": "id"},
+                    files={"file": ("kebutuhan.xlsx", b"not a zip")})
+    assert r.status_code == 400
+
+
 def test_too_many_drafts(intake):
     body = {"drafts": [{"subject": f"Story {i}", "area": "web"} for i in range(31)]}
     r = intake.post("/projects/demo/intake/create", headers=MEMBER, json=body)
