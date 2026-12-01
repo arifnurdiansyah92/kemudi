@@ -12,7 +12,7 @@
   "unavailable": "Kemudi AI isn't reachable. Check that the orchestrator and Hermes are running.",
   "upload": {
     "title": "Contract document",
-    "description": "Upload the signed SOW or SPK (PDF or DOCX). Kemudi reads it into numbered sections that the baseline cites.",
+    "description": "Upload the signed SOW or SPK (PDF, DOCX, Excel or CSV). Kemudi reads it into numbered sections that the baseline cites.",
     "file": "Document",
     "language": "Working language",
     "languageHint": "AI text for this project is written in this language.",

@@ -686,7 +686,7 @@
   },
   "intake": {
     "title": "Intake",
-    "intro": "Tempel brief, catatan rapat, atau email klien, atau tambahkan dokumen. Kemudi menyusun draf user story untuk Anda periksa dan sunting, lalu membuatnya di backlog.",
+    "intro": "Tempel brief, catatan rapat, atau email klien, atau tambahkan dokumen atau spreadsheet kebutuhan. Kemudi menyusun draf user story untuk Anda periksa dan sunting, lalu membuatnya di backlog.",
     "agentOff": {
       "title": "Awak nonaktif untuk proyek ini",
       "body": "Story tetap dibuat. Story berstatus Ready menunggu sampai Awak diaktifkan.",
@@ -696,10 +696,10 @@
       "text": "Teks",
       "textPlaceholder": "Tempel brief, catatan, atau email di sini",
       "file": "Dokumen",
-      "drop": "Letakkan file PDF atau DOCX di sini, atau",
+      "drop": "Letakkan file PDF, DOCX, Excel (XLSX), atau CSV di sini, atau",
       "browse": "pilih file",
       "removeFile": "Hapus {{file}}",
-      "badFile": "Hanya file PDF dan DOCX yang dapat dibaca.",
+      "badFile": "Hanya file PDF, DOCX, XLSX, dan CSV yang dapat dibaca. Simpan file .xls lama sebagai .xlsx dulu.",
       "language": "Bahasa story",
       "submit": "Susun draf story",
       "drafting": "Membaca kode project dan menyusun draf story. Proses ini bisa memakan waktu satu sampai dua menit.",

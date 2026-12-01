@@ -80,7 +80,7 @@ export function ContractUpload({
               <Input
                 id='contract-file'
                 type='file'
-                accept='.pdf,.docx'
+                accept='.pdf,.docx,.xlsx,.csv'
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               />
             </div>

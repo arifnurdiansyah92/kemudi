@@ -1,4 +1,4 @@
-"""Contract files (PDF, DOCX) to numbered sections the AI can cite."""
+"""Contract and intake files (PDF, DOCX, XLSX, CSV) to text and numbered sections."""
 
 import io
 import re
@@ -29,7 +29,81 @@ def extract_text(filename: str, data: bytes) -> str:
             for row in table.rows:
                 lines.append(" | ".join(c.text.strip() for c in row.cells))
         return "\n".join(lines)
-    raise ValueError(f"unsupported file type: {filename} (PDF or DOCX only)")
+    if name.endswith(".xlsx"):
+        return _xlsx_text(data)
+    if name.endswith(".csv"):
+        import csv
+
+        text = data.decode("utf-8-sig", errors="replace")
+        return _rows_text(list(csv.reader(io.StringIO(text))))
+    raise ValueError(
+        f"unsupported file type: {filename} (PDF, DOCX, XLSX or CSV only)"
+    )
+
+
+# A requirements sheet is a few hundred rows; past this the model is better
+# served by splitting the file than by a truncated prompt it cannot see.
+MAX_SHEET_ROWS = 500
+
+
+def _cell(v) -> str:
+    if v is None:
+        return ""
+    if isinstance(v, float) and v.is_integer():
+        v = int(v)
+    return " ".join(str(v).split())
+
+
+def _rows_text(rows: list[list]) -> str:
+    """Spreadsheet rows to one line per row, each value named by its header.
+
+    "Fitur: Login; Prioritas: Tinggi" keeps the column meaning that a bare
+    "Login | Tinggi" loses once the header row is far above it."""
+    cleaned = [[_cell(v) for v in row] for row in rows]
+    cleaned = [r for r in cleaned if any(r)]
+    if not cleaned:
+        return ""
+    header, body = cleaned[0], cleaned[1:]
+    lines = []
+    for row in body[:MAX_SHEET_ROWS]:
+        pairs = []
+        for i, v in enumerate(row):
+            if not v:
+                continue
+            key = header[i] if i < len(header) and header[i] else ""
+            pairs.append(f"{key}: {v}" if key else v)
+        lines.append("- " + "; ".join(pairs))
+    if not body:
+        lines.append("- " + "; ".join(v for v in header if v))
+    if len(body) > MAX_SHEET_ROWS:
+        lines.append(f"(+{len(body) - MAX_SHEET_ROWS} more rows not shown)")
+    return "\n".join(lines)
+
+
+def _xlsx_text(data: bytes) -> str:
+    from openpyxl import load_workbook
+
+    try:
+        wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    except Exception as e:  # zipfile/openpyxl raise many types on bad files
+        raise ValueError(f"could not read the Excel file: {e}") from e
+    parts = []
+    try:
+        for ws in wb.worksheets:
+            if ws.sheet_state != "visible":
+                continue
+            # Keep only filled rows, so formatted-but-empty rows cost nothing.
+            rows = [
+                list(r)
+                for r in ws.iter_rows(values_only=True)
+                if any(v is not None and str(v).strip() for v in r)
+            ]
+            text = _rows_text(rows)
+            if text:
+                parts.append(f"## {ws.title}\n{text}")
+    finally:
+        wb.close()
+    return "\n\n".join(parts)
 
 
 # OCR on scanned contracts reads a capital I as a lowercase l. No Indonesian
@@ -85,5 +159,27 @@ def split_sections(text: str) -> list[Section]:
     ]
 
 
+_SPREADSHEET = (".xlsx", ".csv")
+
+
+def _sheet_sections(text: str) -> list[Section]:
+    """A spreadsheet has no headings to find: each sheet is one section."""
+    if not text.startswith("## "):  # CSV: one unnamed sheet
+        out = [("", text)] if text.strip() else []
+    else:
+        out = [
+            tuple(block.partition("\n")[::2])
+            for block in text.removeprefix("## ").split("\n\n## ")
+        ]
+    return [
+        Section(ref=f"S{i}", title=t or "Lembar", text=b)
+        for i, (t, b) in enumerate(out, 1)
+    ]
+
+
 def extract_sections(filename: str, data: bytes) -> list[Section]:
-    return split_sections(normalize(extract_text(filename, data)))
+    text = extract_text(filename, data)
+    if filename.lower().endswith(_SPREADSHEET):
+        # No OCR noise or page headers to clean in a spreadsheet.
+        return _sheet_sections(text)
+    return split_sections(normalize(text))

@@ -23,8 +23,8 @@ import { DraftList } from './draft-list'
 import { draftsBody, toState, type DraftState } from './drafts'
 import { clearIntakePrefill, readIntakePrefill } from './prefill'
 
-const ACCEPT = '.pdf,.docx'
-const isDocument = (f: File) => /\.(pdf|docx)$/i.test(f.name)
+const ACCEPT = '.pdf,.docx,.xlsx,.csv'
+const isDocument = (f: File) => /\.(pdf|docx|xlsx|csv)$/i.test(f.name)
 
 /** Project → Intake: text or a document in, editable story drafts out. */
 export function Intake() {

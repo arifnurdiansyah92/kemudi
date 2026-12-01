@@ -100,6 +100,25 @@ describe('Intake', () => {
     vi.restoreAllMocks()
   })
 
+  it('sends an Excel file and turns away an old .xls one', async () => {
+    settings(true)
+    const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { drafts } })
+
+    const screen = await renderIntake()
+    const input = screen.getByTestId('intake-file')
+    await input.upload(new File(['x'], 'old.xls'))
+    await expect
+      .element(screen.getByText(/Save older \.xls files as \.xlsx first/))
+      .toBeVisible()
+
+    await input.upload(new File(['x'], 'kebutuhan.xlsx'))
+    await expect.element(screen.getByText('kebutuhan.xlsx')).toBeVisible()
+    await screen.getByRole('button', { name: 'Draft stories' }).click()
+
+    const form = post.mock.calls[0][1] as FormData
+    expect((form.get('file') as File).name).toBe('kebutuhan.xlsx')
+  })
+
   it('drafts, edits and creates stories, sending hold and leaving out removed drafts', async () => {
     settings(true)
     const post = vi
