@@ -7,7 +7,7 @@ import { NoSprint } from '@/features/taskboard/no-sprint'
 
 /** Opens the sprint running today, else the next one, else the latest. */
 export const Route = createFileRoute('/_authenticated/p/$slug/taskboard/')({
-  beforeLoad: async ({ context, params }) => {
+  beforeLoad: async ({ context, params, search }) => {
     const project = await context.queryClient.ensureQueryData(
       projectQuery(params.slug)
     )
@@ -29,6 +29,7 @@ export const Route = createFileRoute('/_authenticated/p/$slug/taskboard/')({
       throw redirect({
         to: '/p/$slug/taskboard/$sprint',
         params: { slug: params.slug, sprint: String(pick.id) },
+        search,
         replace: true,
       })
   },
