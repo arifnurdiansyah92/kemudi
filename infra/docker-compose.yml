@@ -283,7 +283,8 @@ services:
       kemudi-back: { condition: service_healthy }
       kemudi-events: { condition: service_healthy }
       kemudi-protected: { condition: service_healthy }
-      kemudi-orchestrator: { condition: service_healthy }
+      # Not kemudi-orchestrator: a Kemudi AI that fails to start must not keep
+      # the board down (gateway/kemudi.prod.conf looks it up per request).
 
   # --- Kemudi AI model gateway (profiles ai, awak) -------------------------
   # Hermes (services/awak) as an OpenAI-compatible API server with every tool

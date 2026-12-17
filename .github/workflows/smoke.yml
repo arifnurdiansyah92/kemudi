@@ -62,6 +62,24 @@ jobs:
       - name: Smoke test
         run: sh scripts/smoke-test.sh "http://127.0.0.1:$KEMUDI_HTTP_PORT"
 
+      # The board must work while Kemudi AI does not: the gateway starts and
+      # serves Taiga without it, and only /api/kemudi/ fails.
+      - name: Board without Kemudi AI
+        run: |
+          base="http://127.0.0.1:$KEMUDI_HTTP_PORT"
+          status() { curl -sS -o /dev/null -w '%{http_code}' "$1"; }
+          docker compose stop kemudi-orchestrator
+          docker compose up -d --no-deps --force-recreate --wait kemudi-gateway
+          [ "$(status "$base/")" = 200 ]
+          [ "$(status "$base/api/v1/locales")" = 200 ]
+          [ "$(status "$base/api/kemudi/health")" = 502 ]
+          docker compose up -d --no-deps --wait kemudi-orchestrator
+          for i in $(seq 1 15); do
+            [ "$(status "$base/api/kemudi/health")" = 200 ] && exit 0
+            sleep 2
+          done
+          exit 1
+
       - name: Logs on failure
         if: failure()
         run: |

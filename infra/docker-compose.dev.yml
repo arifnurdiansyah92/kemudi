@@ -417,7 +417,6 @@ services:
       - kemudi-front
       - kemudi-back
       - kemudi-events
-      - kemudi-orchestrator
 
 volumes:
   kemudi-static-data:
