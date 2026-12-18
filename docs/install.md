@@ -183,6 +183,14 @@ Pass the same `--profile` flags to every later `up`, or set
 `kemudi-ai-data` volume ([backup.md](backup.md)); they are confidential and
 are sent to the model provider you configure.
 
+On projects that use the pod workflow ([pod/panduan.md](pod/panduan.md), in
+Indonesian) these features stay off until the model host is cleared for the
+data: agree with whoever owns your information security policy, then list it
+in `infra/.env`, for example
+`KEMUDI_LLM_ROUTES={"api.example.com": "company"}`. A client project also
+needs the client's written permission, recorded in the project's pod workflow
+settings. Other projects are not affected.
+
 ## 7. Product research (optional)
 
 "Riset Produk" (a project's Research page) runs four agents: competitor

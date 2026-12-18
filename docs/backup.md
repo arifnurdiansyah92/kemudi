@@ -6,7 +6,7 @@ A complete Kemudi backup has four parts. Missing any one of them loses data.
 | --- | --- | --- |
 | Database dump | `kemudi-db` (PostgreSQL) | Projects, stories, tasks, users, comments, history. |
 | Media | volume `kemudi_kemudi-media-data` | Attachments, avatars, project exports. |
-| Kemudi AI data | volume `kemudi_kemudi-ai-data` | Contracts and baselines, backtests, Awak configuration, the vault (encrypted project secrets), generated SSH keys, BYOK model keys, Awak's repository clones. **Confidential.** |
+| Kemudi AI data | volume `kemudi_kemudi-ai-data` | Contracts and baselines, backtests, the pod workflow's decisions and the evidence behind them (`evidence/`: client emails, signed documents), Awak configuration, the vault (encrypted project secrets), generated SSH keys, BYOK model keys, Awak's repository clones. **Confidential.** |
 | Settings | `infra/.env` | Every secret, including `KEMUDI_SECRET_KEY` and `SECRET_KEY`. |
 
 **`KEMUDI_SECRET_KEY` must be kept.** It is the Fernet key that encrypts the
