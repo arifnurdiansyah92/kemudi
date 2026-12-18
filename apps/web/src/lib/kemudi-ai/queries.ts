@@ -9,8 +9,11 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { api } from '@/lib/taiga/client'
-import { onFail } from '@/lib/taiga/items'
+import { agentError } from './agent'
+
+const onFail = (error: unknown) => toast.error(agentError(error))
 
 const base = { baseURL: import.meta.env.VITE_KEMUDI_AI_URL ?? '/api/kemudi' }
 

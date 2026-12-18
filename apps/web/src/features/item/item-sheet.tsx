@@ -4,6 +4,7 @@ import { Ban } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import { KINDS, useRefItem, useUpdateItem } from '@/lib/taiga/items'
 import type { Item, ItemKind, Project } from '@/lib/taiga/types'
+import { cn } from '@/lib/utils'
 import {
   Sheet,
   SheetContent,
@@ -12,6 +13,8 @@ import {
 } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ContractCheck } from '@/features/contract/contract-check'
+import { BetPanel } from '@/features/pod/bet-panel'
+import { usePodActions } from '@/features/pod/pod-actions-context'
 import { can, useProject, useRefParam } from '@/features/project/use-project'
 import { Attachments } from './attachments'
 import { Conversation } from './conversation'
@@ -105,6 +108,10 @@ function ItemBody({
   const fmt = useFormat()
   const { open } = useRefParam()
   const editable = can(project, KINDS[kind].perm.modify)
+  // A story on the pod workflow is a bet: no points, no sprint, and its own
+  // panel with gates, the client's answers and the bet card.
+  const pod = usePodActions()
+  const bet = kind === 'userstory' && !!pod
   const field = { project, kind, item, editable }
   const parent = item.user_story_extra_info
   const where = {
@@ -117,7 +124,9 @@ function ItemBody({
       <header className='border-b px-6 pt-4 pb-4'>
         <div className='flex items-center gap-2 pe-8'>
           <SheetDescription className='min-w-0 flex-1 truncate text-xs tabular-nums'>
-            {kind === 'userstory' ? (
+            {bet ? (
+              t('sheet.ref', where)
+            ) : kind === 'userstory' ? (
               item.milestone_name ? (
                 t('sheet.inSprint', { ...where, sprint: item.milestone_name })
               ) : (
@@ -178,7 +187,20 @@ function ItemBody({
           </div>
         )}
 
-        <dl className='grid grid-cols-[minmax(7rem,max-content)_1fr] items-center gap-x-4 gap-y-3 px-6 py-5 text-sm'>
+        {bet && (
+          <BetPanel
+            projectId={project.id}
+            storyId={item.id}
+            editable={editable}
+          />
+        )}
+
+        <dl
+          className={cn(
+            'grid grid-cols-[minmax(7rem,max-content)_1fr] items-center gap-x-4 gap-y-3 px-6 py-5 text-sm',
+            bet && 'border-t'
+          )}
+        >
           <dt className='text-muted-foreground'>{t('common:terms.status')}</dt>
           <dd>
             <StatusField {...field} />
@@ -213,7 +235,7 @@ function ItemBody({
           <dd className='min-w-0'>
             <AssigneeField {...field} />
           </dd>
-          {kind === 'userstory' && (
+          {kind === 'userstory' && !bet && (
             <>
               <dt className='self-start pt-1.5 text-muted-foreground'>
                 {t('common:terms.points')}
@@ -223,7 +245,7 @@ function ItemBody({
               </dd>
             </>
           )}
-          {(kind === 'userstory' || kind === 'issue') && (
+          {((kind === 'userstory' && !bet) || kind === 'issue') && (
             <>
               <dt className='text-muted-foreground'>
                 {t('common:terms.sprint', { count: 1 })}
@@ -257,7 +279,7 @@ function ItemBody({
           <dd>
             <TagsField {...field} />
           </dd>
-          {(kind === 'userstory' || kind === 'epic') && (
+          {((kind === 'userstory' && !bet) || kind === 'epic') && (
             <>
               <dt className='text-muted-foreground'>
                 {t('sheet.requirement')}
@@ -314,7 +336,10 @@ function ItemBody({
           </Section>
         )}
 
-        <CustomFields {...field} />
+        <CustomFields
+          {...field}
+          hidden={bet ? Object.values(pod.config.fields) : undefined}
+        />
 
         <Section title={t('common:terms.attachments')}>
           <Attachments project={project} kind={kind} item={item} />

@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { createFileRoute, Outlet } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { projectQuery } from '@/lib/taiga/queries'
-import { ItemSheet } from '@/features/item/item-sheet'
 import { ProjectError } from '@/features/project/project-error'
+import { ProjectPages } from '@/features/project/project-pages'
 
 const searchSchema = z.object({
   /** Ref of the story, task, issue or epic open in the side sheet. */
@@ -14,10 +14,5 @@ export const Route = createFileRoute('/_authenticated/p/$slug')({
   loader: ({ context, params }) =>
     context.queryClient.ensureQueryData(projectQuery(params.slug)),
   errorComponent: ProjectError,
-  component: () => (
-    <>
-      <Outlet />
-      <ItemSheet />
-    </>
-  ),
+  component: ProjectPages,
 })

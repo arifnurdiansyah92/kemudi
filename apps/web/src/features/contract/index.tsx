@@ -16,18 +16,21 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { AppHeader } from '@/components/layout/app-header'
 import { Main } from '@/components/layout/main'
+import { usePodActions } from '@/features/pod/pod-actions-context'
 import { useProject } from '@/features/project/use-project'
 import { BacktestReport } from './backtest-report'
 import { BaselineReview } from './baseline-review'
+import { ChangesTab } from './changes-tab'
 import { ChecksTab } from './checks-tab'
 import { ContractUpload } from './contract-upload'
 
-type Tab = 'contract' | 'baseline' | 'checks' | 'backtest'
+type Tab = 'contract' | 'baseline' | 'changes' | 'checks' | 'backtest'
 
 export function Contract() {
   const { t } = useTranslation('contract')
   const project = useProject()
   const state = useContract(project.slug)
+  const pod = usePodActions()
   const [tab, setTab] = useState<Tab | null>(null)
   // Open where the work is: upload, then review the baseline, then test it.
   const current: Tab =
@@ -35,7 +38,9 @@ export function Contract() {
     (!state.data?.contract
       ? 'contract'
       : state.data.baseline?.approved
-        ? 'checks'
+        ? pod
+          ? 'changes'
+          : 'checks'
         : 'baseline')
 
   return (
@@ -70,6 +75,9 @@ export function Contract() {
             <TabsList>
               <TabsTrigger value='contract'>{t('tabs.contract')}</TabsTrigger>
               <TabsTrigger value='baseline'>{t('tabs.baseline')}</TabsTrigger>
+              {pod && (
+                <TabsTrigger value='changes'>{t('tabs.changes')}</TabsTrigger>
+              )}
               <TabsTrigger value='checks'>{t('tabs.checks')}</TabsTrigger>
               <TabsTrigger value='backtest'>{t('tabs.backtest')}</TabsTrigger>
             </TabsList>
@@ -87,6 +95,11 @@ export function Contract() {
                 isAdmin={project.i_am_admin}
               />
             </TabsContent>
+            {pod && (
+              <TabsContent value='changes' className='mt-6'>
+                <ChangesTab project={project} />
+              </TabsContent>
+            )}
             <TabsContent value='checks' className='mt-6'>
               <ChecksTab slug={project.slug} />
             </TabsContent>

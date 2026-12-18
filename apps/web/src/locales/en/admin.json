@@ -13,7 +13,8 @@
     "agent": "Agent",
     "integrations": "Integrations",
     "exportImport": "Import and export",
-    "sprintAccess": "Sprint access"
+    "sprintAccess": "Sprint access",
+    "podWorkflow": "Pod workflow"
   },
   "shared": {
     "name": "Name",
@@ -316,8 +317,8 @@
       "description": "Mention an item in a commit message to link it, and add a status to move it: <code>TG-12 #done</code> closes item 12 with the status whose slug is <em>done</em>. Issues opened on the code host can create Kemudi issues too."
     },
     "services": {
-      "github": "Repository settings, Webhooks: content type application/json, the secret below, events \"push\", \"issues\" and \"issue comment\".",
-      "gitlab": "Project settings, Webhooks: the URL below (it carries the key), triggers \"push\", \"issues\" and \"comments\".",
+      "github": "Repository settings, Webhooks: content type application/json, the secret below, events \"push\", \"issues\" and \"issue comment\". On the pod workflow also \"pull requests\" and \"pull request reviews\".",
+      "gitlab": "Project settings, Webhooks: the URL below (it carries the key), triggers \"push\", \"issues\" and \"comments\". On the pod workflow also \"merge request events\".",
       "bitbucket": "Repository settings, Webhooks: the URL below, triggers \"repository push\" and issue events.",
       "gogs": "Repository settings, Webhooks: content type application/json, the secret below."
     },

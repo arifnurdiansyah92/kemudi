@@ -16,6 +16,7 @@ import {
   type AgentSettings,
   type AgentSettingsIn,
 } from '@/lib/kemudi-ai/agent'
+import { usePodConfig } from '@/lib/pod/queries'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
@@ -43,6 +44,7 @@ export function AgentSettingsPage() {
   const repos = useRepos(slug)
   const roles = useRoles(slug)
   const jobs = useAgentJobs(slug)
+  const pod = usePodConfig(project.id)
 
   if (settings.isPending)
     return (
@@ -69,6 +71,7 @@ export function AgentSettingsPage() {
         settings={settings.data}
         canEdit={canEdit}
         branch={branch}
+        onPod={!!pod.data?.enabled}
       />
       <SettingsSection
         title={t('repos.title')}
@@ -131,17 +134,22 @@ export function AgentSettingsPage() {
   )
 }
 
+const POD_RULES = ['needs', 'limits', 'merge'] as const
+
 /** Status, merge policy, model connection and machine. */
 function SettingsBlocks({
   slug,
   settings,
   canEdit,
   branch,
+  onPod,
 }: {
   slug: string
   settings: AgentSettings
   canEdit: boolean
   branch: string
+  /** On the pod workflow: other columns, and a person merges. */
+  onPod: boolean
 }) {
   const { t } = useTranslation('agent')
   const f = useFormat()
@@ -160,9 +168,16 @@ function SettingsBlocks({
     <>
       <SettingsSection
         title={t('status.title')}
-        description={t('status.description')}
+        description={t(onPod ? 'pod.description' : 'status.description')}
       >
         <div className='grid gap-4'>
+          {onPod && (
+            <ul className='grid list-disc gap-1 ps-5 text-sm text-muted-foreground'>
+              {POD_RULES.map((k) => (
+                <li key={k}>{t(`pod.${k}`)}</li>
+              ))}
+            </ul>
+          )}
           <div className='flex flex-wrap items-center justify-between gap-x-6 gap-y-2'>
             <div className='flex items-center gap-3'>
               <Switch
@@ -201,8 +216,8 @@ function SettingsBlocks({
       </SettingsSection>
 
       <SettingsSection
-        title={t('merge.title')}
-        description={t('merge.description', { branch })}
+        title={t(onPod ? 'pod.checks' : 'merge.title')}
+        description={onPod ? undefined : t('merge.description', { branch })}
       >
         <div className='grid gap-6'>
           <QaModeControl
@@ -219,30 +234,35 @@ function SettingsBlocks({
             }
             onChange={(qa_mode) => put({ qa_mode }, t('merge.qa.saved'))}
           />
-          <MergePolicy
-            value={settings.merge_mode}
-            qaMode={settings.qa_mode}
-            branch={branch}
-            canEdit={canEdit}
-            pending={
-              save.isPending &&
-              save.variables?.merge_mode !== settings.merge_mode
-            }
-            onChange={(merge_mode) => put({ merge_mode }, t('merge.saved'))}
-          />
-          <DeployCommand
-            key={settings.deploy_command ?? ''}
-            value={settings.deploy_command}
-            isSet={settings.deploy_command_set}
-            executor={settings.executor}
-            host={settings.ssh_host}
-            user={settings.ssh_user}
-            canEdit={canEdit}
-            pending={save.isPending}
-            onSave={(deploy_command) =>
-              put({ deploy_command }, t('merge.deploy.saved'))
-            }
-          />
+          {/* On the pod workflow a person merges the pull request. */}
+          {!onPod && (
+            <MergePolicy
+              value={settings.merge_mode}
+              qaMode={settings.qa_mode}
+              branch={branch}
+              canEdit={canEdit}
+              pending={
+                save.isPending &&
+                save.variables?.merge_mode !== settings.merge_mode
+              }
+              onChange={(merge_mode) => put({ merge_mode }, t('merge.saved'))}
+            />
+          )}
+          {!onPod && (
+            <DeployCommand
+              key={settings.deploy_command ?? ''}
+              value={settings.deploy_command}
+              isSet={settings.deploy_command_set}
+              executor={settings.executor}
+              host={settings.ssh_host}
+              user={settings.ssh_user}
+              canEdit={canEdit}
+              pending={save.isPending}
+              onSave={(deploy_command) =>
+                put({ deploy_command }, t('merge.deploy.saved'))
+              }
+            />
+          )}
         </div>
       </SettingsSection>
 

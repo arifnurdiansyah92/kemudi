@@ -1,0 +1,371 @@
+{
+  "title": "Flow",
+  "cluster": "Cluster",
+  "none": {
+    "title": "Belum ada cluster",
+    "body": "Admin proyek mengaktifkan alur kerja pod di pengaturan proyek, lalu menyusun cluster dan pod-nya di sana."
+  },
+  "tabs": {
+    "now": "Sekarang",
+    "review": "Flow review bulanan",
+    "settings": "Cluster"
+  },
+  "decisions": {
+    "title": "Perlu keputusan",
+    "none": "Tidak ada yang perlu diputuskan. Bet review berikutnya: {{date}}.",
+    "gate_ready": "{{gate}} siap diputuskan",
+    "release": "G2 lulus, rilisnya belum dicatat",
+    "cr_decide": "{{cr}} menunggu keputusan kita"
+  },
+  "room": {
+    "title": "Kapasitas pod",
+    "pod": "Pod",
+    "client": "Di klien",
+    "over": "melewati batas",
+    "free": "boleh menarik",
+    "full": "penuh",
+    "build": "Building + review"
+  },
+  "review": {
+    "title": "Bet review {{date}}",
+    "none": "Belum ada bet untuk review berikutnya.",
+    "spent": "Appetite habis: susun ulang, pecah, atau hentikan",
+    "postponed": "Ditunda sampai {{date}}",
+    "waiting": "G0 lulus, menunggu tempat di pod",
+    "missing": "Belum lengkap: {{items}}",
+    "ready": "Siap diputuskan",
+    "latestStart": "mulai paling lambat {{date}}",
+    "tooLate": "seharusnya mulai {{date}}"
+  },
+  "waiting": {
+    "title": "Menunggu klien",
+    "none": "Tidak ada pertanyaan yang masih di klien.",
+    "line": "{{kind}}, hari ke-{{day}} dari {{sla}}, batas {{due}}, {{recipient}}"
+  },
+  "watch": {
+    "title_other": "{{count}} sinyal yang ditangani pod sendiri"
+  },
+  "handover": {
+    "write": "Serah terima",
+    "title": "Serah terima {{pod}}",
+    "body": "Kemudi mengisi yang diketahuinya. Tambahkan jebakan baru dan pekerjaan pertama besok, paling lambat 16.30.",
+    "save": "Simpan di kartu",
+    "saved": "Serah terima tersimpan di kartu"
+  },
+  "period": "{{range}}",
+  "week": "minggu ke-{{week}}",
+  "unit": {
+    "days": "{{n}} hari",
+    "hours": "{{n}} jam"
+  },
+  "noData": "Belum ada data",
+  "atLeast": "≥ {{value}}",
+  "atMost": "≤ {{value}}",
+  "table": {
+    "metric": "Metrik",
+    "now": "Sekarang",
+    "target": "Target",
+    "baseline": "Baseline",
+    "signal": "Sinyal",
+    "n": "n = {{n}}"
+  },
+  "metric": {
+    "lead_time": "Lead time G1 sampai live",
+    "review_wait": "Tunggu review pertama",
+    "failure_rate": "Change failure rate",
+    "rework": "Rework",
+    "cr_documented": "CR terdokumentasi",
+    "client_latency": "Latensi gate klien",
+    "bus_factor": "Bus factor",
+    "pulse": "Pulse tim"
+  },
+  "how": {
+    "lead_time": "Median hari kerja dari Ready sampai Live, per bet.",
+    "review_wait": "Median jam kerja sejak pull request siap sampai review pertama oleh manusia.",
+    "failure_rate": "Rilis yang perlu perbaikan atau rollback.",
+    "rework": "Bet yang kembali setelah UAT atau setelah rilis.",
+    "cr_documented": "Permintaan di luar baseline yang punya kartu, label, dan pasal dalam satu hari kerja.",
+    "client_latency": "Median hari kerja dari permintaan G1 atau UAT sampai jawaban.",
+    "bus_factor": "Modul dengan dua kontributor atau lebih dalam 90 hari.",
+    "pulse": "Rata-rata survei anonim, 1 sampai 5."
+  },
+  "note": {
+    "stopped_other": "{{count}} dihentikan",
+    "open_other": "{{count}} masih berjalan, terlama {{oldest}} hari",
+    "unreviewed_other": "{{count}} merge tanpa review",
+    "failed_other": "{{failed}} dari {{count}} rilis",
+    "again_other": "{{again}} dari {{count}} bet",
+    "documented": "{{late}} terlambat, {{outside}} ditemukan di luar Kemudi",
+    "over_other": "{{count}} jawaban lebih dari 5 hari",
+    "single_other": "{{count}} modul dengan satu kontributor",
+    "first": "putaran pertama {{value}}"
+  },
+  "stop": {
+    "not_better_in_week_6": "Sinyal stop: tidak membaik di minggu ke-6",
+    "two_weeks_over_2_days": "Sinyal stop: lebih dari 2 hari kerja, dua minggu berturut-turut",
+    "over_baseline": "Sinyal stop: di atas baseline",
+    "five_points_over": "Sinyal stop: 5 poin di atas baseline",
+    "under_80": "Sinyal stop: di bawah 80%",
+    "two_over_5_days": "Sinyal stop: dua jawaban lebih dari 5 hari kerja",
+    "single_contributor": "Sinyal stop: ada modul dengan satu kontributor",
+    "down_half_a_point": "Sinyal stop: turun setengah poin atau lebih"
+  },
+  "status": {
+    "off": "Belum mencapai target",
+    "ok": "Sesuai target",
+    "open": "Belum ada target",
+    "none": "Belum ada data"
+  },
+  "rule": {
+    "title": "Go, adjust, atau stop",
+    "says": {
+      "go": "Dengan angka hari ini, aturan yang disepakati berkata: go.",
+      "adjust": "Dengan angka hari ini, aturan yang disepakati berkata: adjust, dan pilot diperpanjang.",
+      "stop": "Dengan angka hari ini, aturan yang disepakati berkata: stop. Kembali ke Scrum; kontrol kontrak tetap dipakai.",
+      "unknown": "Datanya belum cukup untuk aturan yang disepakati."
+    },
+    "lead_better": "Lead time lebih baik dari baseline",
+    "no_stop": "Tidak ada sinyal stop yang aktif",
+    "two_pods": "Minimal dua pod ingin lanjut",
+    "yes": "ya",
+    "no": "tidak",
+    "unknown": "belum diketahui",
+    "note": "Aturan ini disepakati sebelum datanya masuk. Yang memutuskan tetap orang-orang di rapat."
+  },
+  "where": {
+    "title": "Ke mana harinya habis",
+    "days": "Hari kerja dari Ready sampai Live",
+    "build": "Kerja",
+    "review": "Review",
+    "client": "Klien",
+    "bet": "Bet"
+  },
+  "watched": {
+    "title": "Dipantau tanpa target",
+    "noSle_other": "Belum ada: {{count}} bet selesai, mulai dihitung dari 6.",
+    "sleAll_other": "Semua {{count}} bet sejauh ini selesai dalam {{days}} hari atau kurang.",
+    "sle_other": "85% selesai dalam {{days}} hari ({{count}} bet).",
+    "throughput": "Bet live per minggu",
+    "perWeek": "Rata-rata {{perWeek}} ({{list}})",
+    "aiSpend": "Biaya AI per bet",
+    "aiMedian": "Median {{median}}, total {{total}}"
+  },
+  "snapshot": {
+    "pick": "Angka yang mana",
+    "live": "Angka terkini",
+    "take": "Simpan angka ini",
+    "name": "Untuk apa?",
+    "saved": "Angka tersimpan",
+    "closed": "memuat proyek lain",
+    "example": "Mid-pilot check"
+  },
+  "summary": {
+    "copy": "Salin ringkasan",
+    "title": "Flow review {{cluster}}, {{range}}",
+    "target": "target {{value}}",
+    "baseline": "baseline {{value}}"
+  },
+  "numbers": {
+    "open": "Baseline dan angka isian",
+    "title": "Baseline, target, dan angka isian",
+    "body": "Target dikunci setelah baseline masuk. Perubahan setelahnya menyebut alasan dan tetap terlihat.",
+    "targets": "Baseline dan target",
+    "targetHint": "Kosong: target pilot yang diusulkan.",
+    "why": "Kenapa berubah?",
+    "locked": "Diisi {{name}}, {{date}}.",
+    "lock": "Kunci",
+    "typed": "Angka yang hanya diketahui orang",
+    "which": "Angka",
+    "value": "Nilai",
+    "of": "Dari",
+    "on": "Tanggal",
+    "note": "Catatan",
+    "add": "Tambah"
+  },
+  "typed": {
+    "pulse": "Pulse tim",
+    "modules": "Modul dan kontributornya",
+    "outside": "Permintaan yang ditemukan di luar Kemudi",
+    "willing": "Pod yang ingin lanjut",
+    "value": {
+      "modules": "Punya 2 orang atau lebih",
+      "willing": "Ingin lanjut"
+    },
+    "hint": {
+      "pulse": "Isi hanya rata-rata survei anonim yang diadakan di tempat lain, dari minimal 5 jawaban. Kemudi tidak pernah menanyakan siapa menjawab apa.",
+      "modules": "Dari scripts/pod-baseline.py report: modul dengan dua kontributor atau lebih dalam 90 hari, dari semua modul pilot.",
+      "outside": "Pekerjaan di luar baseline yang belum pernah dicatat, ditemukan minggu ini.",
+      "willing": "Ditanyakan saat pilot review."
+    }
+  },
+  "people": {
+    "title": "Orang dan pod",
+    "onlyDm": "Delivery Manager yang mengubah orang dan pod.",
+    "nobody": "Belum ada",
+    "name": "Nama cluster",
+    "hint": {
+      "delivery_manager": "Memutuskan G0, G3, dan CR, serta boleh melewati batas WIP.",
+      "tech_anchor": "Membaca setiap G1 dan memeriksa Tier 3.",
+      "apprentice": "Opsional."
+    },
+    "pods": "Pod",
+    "podName": "Pod",
+    "limits": "Batas WIP: Shaping {{shaping}}, Building + review {{build}}",
+    "addPod": "Tambah pod",
+    "enforce": "Tolak memulai pekerjaan di atas batas",
+    "enforceHint": "Bila mati, Kemudi hanya mencatatnya di kartu.",
+    "create": "Buat cluster"
+  },
+  "agreed": {
+    "period": "Pilot",
+    "periodHint": "Scorecard mencakup tanggal ini dan menghitung minggu dari tanggal pertamanya.",
+    "from": "Dari",
+    "until": "Sampai",
+    "limits": "Berapa lama kartu boleh diam",
+    "limitsHint": "Angka kesepakatan untuk awal, bukan perkiraan. SLE menggantikannya setelah cukup banyak bet selesai. Di Building, appetite bet itulah batasnya.",
+    "limit": {
+      "intake": "Intake tanpa keputusan",
+      "shaping": "Shaping, di luar waktu tunggu klien",
+      "ready": "Ready sebelum mulai dibangun",
+      "review_hours": "Pull request tanpa review",
+      "blocked_hours": "Terblokir sebelum dibawa ke Delivery Manager"
+    },
+    "days": "hari kerja",
+    "hours": "jam kerja",
+    "calendar": "Hari kerja",
+    "calendarHint": "Appetite, SLA, dan semua usia dihitung dalam hari dan jam kerja, Senin sampai Jumat.",
+    "opens": "Mulai",
+    "closes": "Selesai",
+    "holidays": "Libur nasional dan cuti bersama",
+    "holidaysHint_other": "{{count}} hari ({{years}}). Satu per baris: 2027-03-10 Idul Fitri.",
+    "badHoliday": "Bukan tanggal: {{line}}"
+  },
+  "setup": {
+    "title": "Aktifkan alur kerja pod",
+    "intro": "Kolom Intake sampai Archived, satu lane per pod dengan batas WIP-nya, Expedite di atas, dan field bet card. Tidak ada yang dihapus: sprint dan poin disembunyikan dan muncul lagi bila alur ini dinonaktifkan.",
+    "cluster": "Cluster",
+    "newCluster": "Cluster baru",
+    "pods": "Pod yang bekerja di proyek ini",
+    "project": "Proyek",
+    "kind": "Untuk siapa?",
+    "kinds": {
+      "client": "Klien",
+      "internal": "Produk kita sendiri"
+    },
+    "kindHint": {
+      "client": "Label kontrak, CR, dan tanda tangan klien. AI membaca dokumennya hanya dengan izin tertulis.",
+      "internal": "Tidak perlu label kontrak; sponsor menandatangani G1 dan UAT."
+    },
+    "client": "Nama klien",
+    "sla": "SLA keputusan klien (hari kerja)",
+    "slaHint": "Sesuai kesepakatan kickoff.",
+    "amHint": "Menawarkan CR dan mengejar jawaban yang terlambat.",
+    "lang": "Bahasa di kartu",
+    "langHint": "Keputusan dan pesan ke klien ditulis dalam bahasa ini.",
+    "columns": "Kolom",
+    "columnsHint": "Semua kartu tetap di kolomnya; kolomnya yang berganti nama. Kartu yang sudah selesai tetap selesai.",
+    "becomes": "{{name}} menjadi",
+    "auto": "Otomatis",
+    "openCards": "Kartu yang sedang dikerjakan masuk ke",
+    "openCardsHint": "Kartu perlu lane pod agar dihitung dalam WIP-nya.",
+    "leaveCards": "Tanpa pod, saya tempatkan sendiri",
+    "preview": "Pratinjau",
+    "previewHint": "Percobaan yang tidak mengubah apa pun.",
+    "show": "Lihat perubahannya",
+    "apply": "Aktifkan alur kerja pod",
+    "applyAgain": "Terapkan perubahan",
+    "done": "Alur kerja pod aktif"
+  },
+  "plan": {
+    "renames": "Mengganti nama",
+    "rename_other": "{{was}} menjadi {{name}} ({{count}} kartu)",
+    "merges": "Menggabungkan",
+    "merge_other": "{{was}} ke {{name}} ({{count}} kartu)",
+    "addsColumns": "Menambah kolom",
+    "addsLanes": "Menambah lane",
+    "addsFields_other": "Menambah {{count}} field",
+    "hides": "Menyembunyikan",
+    "hidesBacklog": "Backlog dan taskboard, beserta sprint dan poinnya",
+    "finish": "Tanggal selesai",
+    "reopens_other": "{{count}} kartu selesai akan dihitung belum selesai; tanggalnya disimpan dan kembali bila dibatalkan",
+    "closes_other": "{{count}} kartu akan dihitung selesai hari ini",
+    "moves": "Memindahkan",
+    "movesCards_other": "{{count}} kartu ke lane pod",
+    "problem": {
+      "unmapped_other": "Kolom {{name}} berisi {{count}} kartu dan belum punya tempat di alur ini. Pilih menjadi apa.",
+      "pod_has_cards_other": "{{name}} masih punya {{count}} kartu di proyek ini. Pindahkan dulu ke pod lain.",
+      "awaiting_merge_other": "{{refs}} menunggu merge hasil kerja Awak. Merge atau kembalikan dulu."
+    },
+    "nothing": "Tidak ada yang perlu diubah: semuanya sudah siap.",
+    "keeps": "Kartu, komentar, lampiran, issue, dan wiki tidak berubah."
+  },
+  "health": {
+    "title": "Alur kerja pod",
+    "on": "Aktif, di {{cluster}}.",
+    "fine": "Kolom, lane, dan peran sudah lengkap.",
+    "missingColumn": "Kolom {{name}} hilang. Jalankan penyiapan lagi.",
+    "renamed": "Kolom {{name}} sekarang bernama {{now}}. Commit tetap menemukannya lewat nama lama; orang mungkin tidak.",
+    "missingLanes": "Ada lane pod yang hilang. Jalankan penyiapan lagi.",
+    "noDm": "Cluster belum punya Delivery Manager: tidak ada yang bisa melewati batas atau memutuskan G0 atas namanya sendiri.",
+    "noAnchor": "Cluster belum punya Tech Anchor: setiap G1 dan review Tier 3 akan menunggu.",
+    "commits": "Commit terakhir yang menyebut kartu",
+    "pulls": "Event pull request terakhir",
+    "never": "belum pernah",
+    "connectGit": "Kartu bergerak dari commit seperti \"TG-123 #waiting-for-review\" setelah repo punya webhook.",
+    "integrations": "Hubungkan repo",
+    "people": "Orang dan pod",
+    "again": "Ubah pod atau kolom"
+  },
+  "contract": {
+    "title": "Klien dan kontrak",
+    "intro": "Siapa yang boleh menandatangani, jenis kontraknya, dan apakah AI boleh membaca dokumen klien.",
+    "signers": "Penanda tangan dari klien",
+    "signersHint": "Hanya jawaban mereka yang dihitung sebagai persetujuan.",
+    "name": "Nama",
+    "position": "Jabatan",
+    "email": "Email",
+    "may": {
+      "g1": "G1",
+      "uat": "UAT",
+      "cr": "CR dan adendum",
+      "bast": "BAST"
+    },
+    "addSigner": "Tambah penanda tangan",
+    "type": "Jenis kontrak",
+    "types": {
+      "lumpsum": "Lumsum",
+      "man_month": "Man-month",
+      "mixed": "Campuran"
+    },
+    "buyer": "Klien adalah",
+    "buyers": {
+      "government": "Pemerintah",
+      "bumn": "BUMN",
+      "private": "Swasta"
+    },
+    "buyerHint": {
+      "government": "Pekerjaan CR dimulai setelah adendum ditandatangani. Di atas 10% nilai kontrak, PMO yang memutuskan.",
+      "bumn": "Mengikuti aturan pengadaan perusahaan itu.",
+      "private": "Mengikuti kontraknya."
+    },
+    "value": "Nilai kontrak (Rp)",
+    "valueHint": "Hanya terlihat oleh yang menyusun harga. Dipakai menghitung seberapa besar CR mengubahnya.",
+    "ourName": "Perusahaan kita, sesuai kontrak",
+    "ai": "AI dan dokumen klien",
+    "aiHint": "Kontrak termasuk rahasia klien. Tanpa izin tertulis, draf baseline, pemeriksaan CR, dan draf intake tidak aktif; label diisi sendiri.",
+    "aiAllowed": "Klien sudah memberi izin tertulis",
+    "aiSigner": "Diberikan oleh",
+    "aiDate": "Tanggal",
+    "aiEvidence": "Disimpan di"
+  },
+  "off": {
+    "title": "Nonaktifkan",
+    "intro": "Menonaktifkan akan memunculkan lagi backlog dan taskboard. Membatalkan penyiapan juga mengembalikan nama kolom lama.",
+    "off": "Nonaktifkan alur kerja pod",
+    "undo": "Batalkan penyiapan",
+    "offBody": "Batas WIP dan gate berhenti berlaku. Kolom, lane, field, dan semua keputusan yang tercatat tetap ada; bila diaktifkan lagi, alurnya berlanjut dari situ.",
+    "undoBody": "Kolom kembali ke nama dan warna lamanya. Kolom, lane, dan field tambahan dihapus, kecuali yang masih dipakai kartu. Keputusan yang tercatat tetap ada.",
+    "kept": "Selesai. Masih dipakai, jadi tetap ada: {{items}}",
+    "done": "Selesai"
+  }
+}

@@ -1,4 +1,7 @@
 {
+  "pod": {
+    "label": "Alur kerja pod"
+  },
   "title": "Portofolio",
   "intro": "Semua proyek yang berjalan dalam satu layar: delivery, scope, dan Awak, beserta alasan di balik setiap warna.",
   "superadminOnly": "Portofolio hanya untuk superadmin: superuser Taiga dan admin Kemudi yang terdaftar di KEMUDI_ADMIN_USER_IDS.",
@@ -60,7 +63,7 @@
     "none": "Belum ada pengecekan",
     "toReview": "{{count}} perlu ditinjau",
     "agreedValue": "{{value}} disetujui",
-    "candidates_other": "{{count}} kandidat CR"
+    "candidates_other": "{{count}} calon CR"
   },
   "awak": {
     "off": "Nonaktif",

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useFormat } from '@/i18n/format'
 import { Check, Plus, UserRound, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { STAGES } from '@/lib/pod/types'
 import { KINDS, useUpdateItem } from '@/lib/taiga/items'
 import { useMilestones } from '@/lib/taiga/queries'
 import type { Item, ItemKind, Project, Tag } from '@/lib/taiga/types'
@@ -16,6 +17,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { UserAvatar } from '@/components/user-avatar'
+import { laneOf } from '@/features/pod/moves'
+import { usePodActions } from '@/features/pod/pod-actions-context'
 import { OptionMenu } from './option-menu'
 
 type FieldProps = {
@@ -33,6 +36,7 @@ function useSave({ project, kind, item }: FieldProps) {
 export function StatusField(props: FieldProps) {
   const { t } = useTranslation('common')
   const save = useSave(props)
+  const pod = usePodActions()
   const statuses = KINDS[props.kind]
     .statuses(props.project)
     .filter((s) => !s.is_archived || s.id === props.item.status)
@@ -42,7 +46,21 @@ export function StatusField(props: FieldProps) {
       value={props.item.status}
       options={statuses}
       disabled={!props.editable}
-      onChange={(status) => status !== null && save({ status })}
+      onChange={(status) => {
+        if (status === null) return
+        const stage = (id: number) =>
+          STAGES.find((s) => pod?.config.stages[s] === id)
+        const to = stage(status)
+        if (props.kind !== 'userstory' || !pod || !to) save({ status })
+        else if (status !== props.item.status)
+          void pod.move({
+            story: props.item.id,
+            ref: props.item.ref,
+            from: stage(props.item.status) ?? null,
+            to,
+            lane: laneOf(pod.config, props.item.swimlane ?? null),
+          })
+      }}
     />
   )
 }

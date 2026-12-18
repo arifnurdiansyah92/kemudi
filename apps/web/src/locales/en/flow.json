@@ -1,0 +1,392 @@
+{
+  "title": "Flow",
+  "cluster": "Cluster",
+  "none": {
+    "title": "No cluster yet",
+    "body": "A project admin turns on the pod workflow in the project's settings and sets up the cluster with its pods there."
+  },
+  "tabs": {
+    "now": "Now",
+    "review": "Monthly review",
+    "settings": "Cluster"
+  },
+  "decisions": {
+    "title": "Needs a decision",
+    "none": "Nothing needs a decision. Next bet review: {{date}}.",
+    "gate_ready": "{{gate}} is ready to decide",
+    "release": "G2 passed, release still to be recorded",
+    "cr_decide": "{{cr}} waits for our decision"
+  },
+  "room": {
+    "title": "Pod capacity",
+    "pod": "Pod",
+    "client": "With the client",
+    "over": "over the limit",
+    "free": "may pull",
+    "full": "full",
+    "build": "Building + review"
+  },
+  "review": {
+    "title": "Bet review {{date}}",
+    "none": "No bets for the next review.",
+    "spent": "Appetite spent: reshape, split or stop",
+    "postponed": "Postponed until {{date}}",
+    "waiting": "G0 passed, waiting for room in the pod",
+    "missing": "Still missing: {{items}}",
+    "ready": "Ready to decide",
+    "latestStart": "start by {{date}}",
+    "tooLate": "should have started by {{date}}"
+  },
+  "waiting": {
+    "title": "Waiting for the client",
+    "none": "No open questions with a client.",
+    "line": "{{kind}}, day {{day}} of {{sla}}, due {{due}}, {{recipient}}"
+  },
+  "watch": {
+    "title_one": "{{count}} signal the pods act on themselves",
+    "title_other": "{{count}} signals the pods act on themselves"
+  },
+  "handover": {
+    "write": "Hand-over",
+    "title": "Hand-over {{pod}}",
+    "body": "Kemudi fills in what it knows. Add the pitfalls and the first thing for tomorrow, by 16.30.",
+    "save": "Save on the card",
+    "saved": "Hand-over saved on the card"
+  },
+  "period": "{{range}}",
+  "week": "week {{week}}",
+  "unit": {
+    "days": "{{n}} days",
+    "hours": "{{n}} h"
+  },
+  "noData": "No data yet",
+  "atLeast": "≥ {{value}}",
+  "atMost": "≤ {{value}}",
+  "table": {
+    "metric": "Metric",
+    "now": "Now",
+    "target": "Target",
+    "baseline": "Baseline",
+    "signal": "Signal",
+    "n": "n = {{n}}"
+  },
+  "metric": {
+    "lead_time": "Lead time G1 to live",
+    "review_wait": "Wait for the first review",
+    "failure_rate": "Change failure rate",
+    "rework": "Rework",
+    "cr_documented": "Documented CRs",
+    "client_latency": "Client's answer time",
+    "bus_factor": "Bus factor",
+    "pulse": "Team pulse"
+  },
+  "how": {
+    "lead_time": "Median working days from Ready to Live, per bet.",
+    "review_wait": "Median working hours from a ready pull request to the first review by a person.",
+    "failure_rate": "Releases that needed a fix or a rollback.",
+    "rework": "Bets sent back after UAT or after the release.",
+    "cr_documented": "Requests outside the baseline with a card, label and clause within a working day.",
+    "client_latency": "Median working days from asking for G1 or UAT to the answer.",
+    "bus_factor": "Modules with two or more contributors in 90 days.",
+    "pulse": "Average of the anonymous survey, 1 to 5."
+  },
+  "note": {
+    "stopped_one": "{{count}} stopped",
+    "stopped_other": "{{count}} stopped",
+    "open_one": "{{count}} still running, {{oldest}} days",
+    "open_other": "{{count}} still running, oldest {{oldest}} days",
+    "unreviewed_one": "{{count}} merged without a review",
+    "unreviewed_other": "{{count}} merged without a review",
+    "failed_one": "{{failed}} of {{count}} release",
+    "failed_other": "{{failed}} of {{count}} releases",
+    "again_one": "{{again}} of {{count}} bet",
+    "again_other": "{{again}} of {{count}} bets",
+    "documented": "{{late}} late, {{outside}} found outside Kemudi",
+    "over_one": "{{count}} answer over 5 days",
+    "over_other": "{{count}} answers over 5 days",
+    "single_one": "{{count}} module with one contributor",
+    "single_other": "{{count}} modules with one contributor",
+    "first": "first round {{value}}"
+  },
+  "stop": {
+    "not_better_in_week_6": "Stop signal: not better by week 6",
+    "two_weeks_over_2_days": "Stop signal: over 2 working days, two weeks running",
+    "over_baseline": "Stop signal: above the baseline",
+    "five_points_over": "Stop signal: 5 points above the baseline",
+    "under_80": "Stop signal: under 80%",
+    "two_over_5_days": "Stop signal: two answers over 5 working days",
+    "single_contributor": "Stop signal: a module with one contributor",
+    "down_half_a_point": "Stop signal: down half a point or more"
+  },
+  "status": {
+    "off": "Misses the target",
+    "ok": "On target",
+    "open": "No target yet",
+    "none": "No data yet"
+  },
+  "rule": {
+    "title": "Go, adjust or stop",
+    "says": {
+      "go": "With today's numbers the agreed rule says: go.",
+      "adjust": "With today's numbers the agreed rule says: adjust, and extend the pilot.",
+      "stop": "With today's numbers the agreed rule says: stop. Back to Scrum; the contract control stays.",
+      "unknown": "Not enough data for the agreed rule yet."
+    },
+    "lead_better": "Lead time is better than the baseline",
+    "no_stop": "No stop signal is active",
+    "two_pods": "At least two pods want to go on",
+    "yes": "yes",
+    "no": "no",
+    "unknown": "not known yet",
+    "note": "The rule was agreed before the data came in. The people in the meeting decide."
+  },
+  "where": {
+    "title": "Where the days went",
+    "days": "Working days from Ready to Live",
+    "build": "Work",
+    "review": "Review",
+    "client": "Client",
+    "bet": "Bet"
+  },
+  "watched": {
+    "title": "Watched without a target",
+    "noSle_one": "None yet: {{count}} finished bet, from 6 on.",
+    "noSle_other": "None yet: {{count}} finished bets, from 6 on.",
+    "sleAll_one": "{{count}} bet so far took {{days}} days or less.",
+    "sleAll_other": "All {{count}} bets so far took {{days}} days or less.",
+    "sle_one": "85% within {{days}} days ({{count}} bet).",
+    "sle_other": "85% within {{days}} days ({{count}} bets).",
+    "throughput": "Bets live per week",
+    "perWeek": "{{perWeek}} on average ({{list}})",
+    "aiSpend": "AI spend per bet",
+    "aiMedian": "{{median}} median, {{total}} in total"
+  },
+  "snapshot": {
+    "pick": "Which numbers",
+    "live": "Live numbers",
+    "take": "Keep these numbers",
+    "name": "What for?",
+    "saved": "Numbers kept",
+    "closed": "has other projects",
+    "example": "Mid-pilot check"
+  },
+  "summary": {
+    "copy": "Copy summary",
+    "title": "Flow review {{cluster}}, {{range}}",
+    "target": "target {{value}}",
+    "baseline": "baseline {{value}}"
+  },
+  "numbers": {
+    "open": "Baseline and typed numbers",
+    "title": "Baseline, targets and typed numbers",
+    "body": "Targets are locked once the baseline is in. A later change says why and stays visible.",
+    "targets": "Baseline and target",
+    "targetHint": "Empty: the proposed pilot target.",
+    "why": "Why does it change?",
+    "locked": "Set by {{name}}, {{date}}.",
+    "lock": "Lock",
+    "typed": "Numbers only a person has",
+    "which": "Number",
+    "value": "Value",
+    "of": "Out of",
+    "on": "Date",
+    "note": "Note",
+    "add": "Add"
+  },
+  "typed": {
+    "pulse": "Team pulse",
+    "modules": "Modules and contributors",
+    "outside": "Requests found outside Kemudi",
+    "willing": "Pods that want to go on",
+    "value": {
+      "modules": "With 2 or more people",
+      "willing": "Want to go on"
+    },
+    "hint": {
+      "pulse": "Type only the average of an anonymous survey held elsewhere, from at least 5 answers. Kemudi never asks who said what.",
+      "modules": "From scripts/pod-baseline.py report: modules with two or more contributors in 90 days, out of all pilot modules.",
+      "outside": "Work outside the baseline that nobody had recorded, found this week.",
+      "willing": "Asked at the pilot review."
+    }
+  },
+  "people": {
+    "title": "People and pods",
+    "onlyDm": "The Delivery Manager changes the people and pods.",
+    "nobody": "Nobody yet",
+    "name": "Name of the cluster",
+    "hint": {
+      "delivery_manager": "Decides G0, G3 and CRs, and may go over a limit.",
+      "tech_anchor": "Reads every G1 and reviews Tier 3.",
+      "apprentice": "Optional."
+    },
+    "pods": "Pods",
+    "podName": "Pod",
+    "limits": "WIP limits: Shaping {{shaping}}, Building + review {{build}}",
+    "addPod": "Add a pod",
+    "enforce": "Refuse to start work over a limit",
+    "enforceHint": "Off: Kemudi only reports it on the card.",
+    "create": "Create cluster"
+  },
+  "agreed": {
+    "period": "Pilot",
+    "periodHint": "The scorecard covers these dates and counts the weeks from the first one.",
+    "from": "From",
+    "until": "Until",
+    "limits": "How long a card may stand",
+    "limitsHint": "Agreed numbers for the start, not a forecast. The SLE takes over once enough bets are finished. In Building the bet's own appetite is the limit.",
+    "limit": {
+      "intake": "Intake without a decision",
+      "shaping": "Shaping, without waiting for the client",
+      "ready": "Ready before building starts",
+      "review_hours": "A pull request without a review",
+      "blocked_hours": "Blocked before it goes to the Delivery Manager"
+    },
+    "days": "working days",
+    "hours": "working hours",
+    "calendar": "Working days",
+    "calendarHint": "Appetite, SLA and every age count working days and hours, Monday to Friday.",
+    "opens": "Starts",
+    "closes": "Ends",
+    "holidays": "Public holidays and collective leave",
+    "holidaysHint_one": "{{count}} day ({{years}}). One a line: 2027-03-10 Idul Fitri.",
+    "holidaysHint_other": "{{count}} days ({{years}}). One a line: 2027-03-10 Idul Fitri.",
+    "badHoliday": "Not a date: {{line}}"
+  },
+  "setup": {
+    "title": "Turn on the pod workflow",
+    "intro": "Columns Intake to Archived, a lane per pod with its WIP limit, Expedite on top, and the bet card's fields. Nothing is deleted: sprints and points are hidden and come back when you turn it off.",
+    "cluster": "Cluster",
+    "newCluster": "New cluster",
+    "pods": "Pods that work in this project",
+    "project": "Project",
+    "kind": "Who is it for?",
+    "kinds": {
+      "client": "A client",
+      "internal": "Our own product"
+    },
+    "kindHint": {
+      "client": "Contract labels, CRs and the client's sign-off. AI reads its documents only with written permission.",
+      "internal": "No contract label needed; a sponsor signs G1 and UAT."
+    },
+    "client": "Client's name",
+    "sla": "SLA for the client's decisions (working days)",
+    "slaHint": "As agreed at kickoff.",
+    "amHint": "Offers CRs and chases late answers.",
+    "lang": "Language of the cards",
+    "langHint": "Decisions and messages to the client are written in it.",
+    "columns": "Columns",
+    "columnsHint": "Every card stays in its column; the column gets its new name. Finished cards stay finished.",
+    "becomes": "{{name}} becomes",
+    "auto": "Automatic",
+    "openCards": "Cards already being worked on go to",
+    "openCardsHint": "They need a pod's lane to count in its WIP.",
+    "leaveCards": "No pod, I will place them myself",
+    "preview": "Preview",
+    "previewHint": "A trial run that changes nothing.",
+    "show": "Show what changes",
+    "apply": "Turn on the pod workflow",
+    "applyAgain": "Apply changes",
+    "done": "The pod workflow is on"
+  },
+  "plan": {
+    "renames": "Renames",
+    "rename_one": "{{was}} to {{name}} ({{count}} card)",
+    "rename_other": "{{was}} to {{name}} ({{count}} cards)",
+    "merges": "Merges",
+    "merge_one": "{{was}} into {{name}} ({{count}} card)",
+    "merge_other": "{{was}} into {{name}} ({{count}} cards)",
+    "addsColumns": "Adds columns",
+    "addsLanes": "Adds lanes",
+    "addsFields_one": "Adds {{count}} field",
+    "addsFields_other": "Adds {{count}} fields",
+    "hides": "Hides",
+    "hidesBacklog": "Backlog and taskboard, with their sprints and points",
+    "finish": "Finish dates",
+    "reopens_one": "{{count}} finished card will count as unfinished; its date is kept and comes back with undo",
+    "reopens_other": "{{count}} finished cards will count as unfinished; their dates are kept and come back with undo",
+    "closes_one": "{{count}} card will count as finished today",
+    "closes_other": "{{count}} cards will count as finished today",
+    "moves": "Moves",
+    "movesCards_one": "{{count}} card to the pod's lane",
+    "movesCards_other": "{{count}} cards to the pod's lane",
+    "problem": {
+      "unmapped_one": "The column {{name}} holds {{count}} card and has no place in the workflow. Choose what it becomes.",
+      "unmapped_other": "The column {{name}} holds {{count}} cards and has no place in the workflow. Choose what it becomes.",
+      "pod_has_cards_one": "{{name}} still has {{count}} card in this project. Move it to another pod first.",
+      "pod_has_cards_other": "{{name}} still has {{count}} cards in this project. Move them to another pod first.",
+      "awaiting_merge_one": "{{refs}} waits for a merge of Awak's work. Merge it or send it back first.",
+      "awaiting_merge_other": "{{refs}} wait for a merge of Awak's work. Merge them or send them back first."
+    },
+    "nothing": "Nothing to change: everything is in place.",
+    "keeps": "Cards, comments, attachments, issues and the wiki stay as they are."
+  },
+  "health": {
+    "title": "Pod workflow",
+    "on": "On, in {{cluster}}.",
+    "fine": "Columns, lanes and roles are complete.",
+    "missingColumn": "The column {{name}} is gone. Run the setup again.",
+    "renamed": "The column {{name}} is now called {{now}}. Commits find it by its old name; people who look for it may not.",
+    "missingLanes": "A pod's lane is gone. Run the setup again.",
+    "noDm": "The cluster has no Delivery Manager: nobody can pass a limit or decide G0 in their own name.",
+    "noAnchor": "The cluster has no Tech Anchor: every G1 and Tier 3 review waits.",
+    "commits": "Last commit that named a card",
+    "pulls": "Last pull request event",
+    "never": "never",
+    "connectGit": "Cards move with commits like \"TG-123 #waiting-for-review\" once the repo has a webhook.",
+    "integrations": "Connect the repo",
+    "people": "People and pods",
+    "again": "Change pods or columns"
+  },
+  "contract": {
+    "title": "Client and contract",
+    "intro": "Who may sign, what kind of contract it is, and whether AI may read the client's documents.",
+    "signers": "Who may sign for the client",
+    "signersHint": "Only these people's answers count as an approval.",
+    "name": "Name",
+    "position": "Position",
+    "email": "Email",
+    "may": {
+      "g1": "G1",
+      "uat": "UAT",
+      "cr": "CR and addendum",
+      "bast": "BAST"
+    },
+    "addSigner": "Add a signatory",
+    "type": "Contract type",
+    "types": {
+      "lumpsum": "Lump sum",
+      "man_month": "Man-month",
+      "mixed": "Mixed"
+    },
+    "buyer": "Client is",
+    "buyers": {
+      "government": "Government",
+      "bumn": "State-owned (BUMN)",
+      "private": "Private"
+    },
+    "buyerHint": {
+      "government": "CR work starts after the signed addendum. Above 10% of the contract value the PMO decides.",
+      "bumn": "Follows the company's own procurement rules.",
+      "private": "Follows the contract."
+    },
+    "value": "Contract value (Rp)",
+    "valueHint": "Only for people who make the price. Shows how much CRs change it.",
+    "ourName": "Our company, as in the contract",
+    "ai": "AI and the client's documents",
+    "aiHint": "Contracts are client-confidential. Without written permission the baseline draft, the CR check and intake drafts stay off; labels are set by hand.",
+    "aiAllowed": "The client has given written permission",
+    "aiSigner": "Given by",
+    "aiDate": "Date",
+    "aiEvidence": "Where it is"
+  },
+  "off": {
+    "title": "Turn off",
+    "intro": "Turning it off brings back the backlog and the taskboard. Undoing it also gives the columns their old names.",
+    "off": "Turn off the pod workflow",
+    "undo": "Undo the setup",
+    "offBody": "Limits and gates stop. Columns, lanes, fields and every recorded decision stay; turning it on again goes on where it was.",
+    "undoBody": "Columns get their old names and colours back. Added columns, lanes and fields go, except those that cards still use. Recorded decisions stay.",
+    "kept": "Done. Still in use, so kept: {{items}}",
+    "done": "Done"
+  }
+}

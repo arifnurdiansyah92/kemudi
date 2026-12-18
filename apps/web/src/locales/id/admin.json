@@ -13,7 +13,8 @@
     "agent": "Agen",
     "integrations": "Integrasi",
     "exportImport": "Impor dan ekspor",
-    "sprintAccess": "Akses sprint"
+    "sprintAccess": "Akses sprint",
+    "podWorkflow": "Alur kerja pod"
   },
   "shared": {
     "name": "Nama",
@@ -313,8 +314,8 @@
       "description": "Sebut item di pesan commit untuk menautkannya, lalu tambahkan status untuk memindahkannya: <code>TG-12 #done</code> menutup item 12 dengan status yang slug-nya <em>done</em>. Isu yang dibuka di layanan hosting kode juga dapat membuat isu di Kemudi."
     },
     "services": {
-      "github": "Pengaturan repositori, Webhooks: content type application/json, kunci rahasia di bawah, event \"push\", \"issues\", dan \"issue comment\".",
-      "gitlab": "Pengaturan proyek, Webhooks: URL di bawah (sudah memuat kunci), trigger \"push\", \"issues\", dan \"comments\".",
+      "github": "Pengaturan repositori, Webhooks: content type application/json, kunci rahasia di bawah, event \"push\", \"issues\", dan \"issue comment\". Di alur kerja pod juga \"pull requests\" dan \"pull request reviews\".",
+      "gitlab": "Pengaturan proyek, Webhooks: URL di bawah (sudah memuat kunci), trigger \"push\", \"issues\", dan \"comments\". Di alur kerja pod juga \"merge request events\".",
       "bitbucket": "Pengaturan repositori, Webhooks: URL di bawah, trigger \"repository push\" dan event isu.",
       "gogs": "Pengaturan repositori, Webhooks: content type application/json, kunci rahasia di bawah."
     },

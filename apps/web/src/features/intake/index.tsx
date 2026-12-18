@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { toLanguage } from '@/i18n'
-import { AlertCircle, FileText, Info, Loader2, X } from 'lucide-react'
+import { AlertCircle, FileText, Info, Loader2, Plus, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   agentError,
@@ -11,6 +11,8 @@ import {
   type IntakeContext,
   type IntakeStory,
 } from '@/lib/kemudi-ai/agent'
+import { useContractSide } from '@/lib/pod/queries'
+import { STAGE_NAME } from '@/lib/pod/types'
 import { cn } from '@/lib/utils'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -18,6 +20,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { AppHeader } from '@/components/layout/app-header'
 import { Main } from '@/components/layout/main'
+import { usePodActions } from '@/features/pod/pod-actions-context'
 import { useProject } from '@/features/project/use-project'
 import { DraftList } from './draft-list'
 import { draftsBody, toState, type DraftState } from './drafts'
@@ -28,12 +31,18 @@ const isDocument = (f: File) => /\.(pdf|docx|xlsx|csv)$/i.test(f.name)
 
 /** Project → Intake: text or a document in, editable story drafts out. */
 export function Intake() {
-  const { t, i18n } = useTranslation('agent')
+  const { t, i18n } = useTranslation(['agent', 'pod'])
   const project = useProject()
   const slug = project.slug
   const settings = useAgentSettings(slug)
   const draft = useIntakeDraft(slug)
   const create = useIntakeCreate(slug)
+  // On the pod workflow a card starts in Intake, whoever wrote it; a client's
+  // documents go to a model only with the client's written permission.
+  const pod = usePodActions()
+  const client = pod?.config.kind === 'client'
+  const side = useContractSide(project.id, client)
+  const closed = client && side.data?.ai_allowed === false
 
   // Text handed over by another page (product research); taken once.
   const [text, setText] = useState(() => readIntakePrefill(slug))
@@ -70,10 +79,47 @@ export function Intake() {
           {t('intake.title')}
         </h1>
         <p className='mt-1 max-w-2xl text-sm text-muted-foreground'>
-          {t('intake.intro')}
+          {t(pod ? 'intake.pod.intro' : 'intake.intro')}
         </p>
 
-        {settings.data && !settings.data.enabled && (
+        {pod && (
+          <section className='mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border bg-card p-4'>
+            <div className='min-w-0 flex-1'>
+              <h2 className='text-sm font-semibold'>{t('intake.pod.one')}</h2>
+              <p className='text-sm text-muted-foreground'>
+                {t('intake.pod.oneHint')}
+              </p>
+            </div>
+            <Button onClick={() => pod.open({ type: 'request' })}>
+              <Plus /> {t('pod:request.title')}
+            </Button>
+          </section>
+        )}
+        {pod && (
+          <h2 className='mt-8 text-base font-semibold'>
+            {t('intake.pod.many')}
+          </h2>
+        )}
+        {closed && (
+          <Alert className='mt-3'>
+            <Info />
+            <AlertTitle>{t('intake.pod.closed')}</AlertTitle>
+            <AlertDescription>
+              <p>{t('pod:errors.ai_permission')}</p>
+              {project.i_am_admin && (
+                <Link
+                  to='/p/$slug/settings/pod-workflow'
+                  params={{ slug }}
+                  className='font-medium text-primary underline-offset-4 hover:underline'
+                >
+                  {t('intake.pod.permit')}
+                </Link>
+              )}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {!pod && settings.data && !settings.data.enabled && (
           <Alert className='mt-6'>
             <Info />
             <AlertTitle>{t('intake.agentOff.title')}</AlertTitle>
@@ -92,9 +138,14 @@ export function Intake() {
           </Alert>
         )}
 
-        <div className='mt-8'>
-          {created ? (
-            <Created slug={slug} stories={created} onMore={reset} />
+        <div className={pod ? 'mt-3' : 'mt-8'}>
+          {closed ? null : created ? (
+            <Created
+              slug={slug}
+              stories={created}
+              onPod={!!pod}
+              onMore={reset}
+            />
           ) : drafts ? (
             <DraftList
               drafts={drafts}
@@ -302,10 +353,12 @@ function SourceForm({
 function Created({
   slug,
   stories,
+  onPod,
   onMore,
 }: {
   slug: string
   stories: IntakeStory[]
+  onPod: boolean
   onMore: () => void
 }) {
   const { t } = useTranslation('agent')
@@ -338,9 +391,13 @@ function Created({
                 )}
               />
               <span className='text-foreground'>
-                {s.ready ? t('intake.result.ready') : t('intake.result.new')}
+                {onPod
+                  ? STAGE_NAME.intake
+                  : s.ready
+                    ? t('intake.result.ready')
+                    : t('intake.result.new')}
               </span>
-              {!s.ready && s.reason && <span>· {s.reason}</span>}
+              {!onPod && !s.ready && s.reason && <span>· {s.reason}</span>}
             </span>
           </li>
         ))}

@@ -18,9 +18,11 @@ import {
   Palette,
   Radar,
   Telescope,
+  Waypoints,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useKemudiMe } from '@/lib/kemudi-ai/skills'
+import { useClusters } from '@/lib/pod/queries'
 import { projectQuery, useProjects } from '@/lib/taiga/queries'
 import { type NavGroup } from './types'
 
@@ -30,6 +32,7 @@ export function useNavGroups(): NavGroup[] {
   const { slug } = useParams({ strict: false }) as { slug?: string }
   const { data: projects } = useProjects()
   const { data: me } = useKemudiMe()
+  const { data: clusters } = useClusters()
   const { data: project } = useQuery({
     ...projectQuery(slug ?? ''),
     enabled: !!slug,
@@ -47,6 +50,10 @@ export function useNavGroups(): NavGroup[] {
           // How many projects the user belongs to; none means no badge.
           badge: projects?.length ? String(projects.length) : undefined,
         },
+        // The pods' page over all their projects, for whoever is in a cluster.
+        ...(clusters?.length
+          ? [{ title: t('nav.flow'), url: '/flow', icon: Waypoints }]
+          : []),
         // The helicopter view over every project: superadmins only.
         ...(me?.superadmin
           ? [{ title: t('nav.portfolio'), url: '/portfolio', icon: Radar }]

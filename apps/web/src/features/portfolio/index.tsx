@@ -12,6 +12,7 @@ import {
   useSetExcluded,
 } from '@/lib/kemudi-ai/portfolio'
 import { useKemudiMe } from '@/lib/kemudi-ai/skills'
+import { useClusters } from '@/lib/pod/queries'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -408,6 +409,10 @@ function PortfolioRow({
 }) {
   const { t } = useTranslation('portfolio')
   const f = useFormat()
+  // A project on the pod workflow has no sprints; its flow is the cluster's.
+  const cluster = useClusters().data?.find((c) =>
+    c.projects.some((p) => p.id === project.id)
+  )
   const shownReasons = h.reasons.slice(0, 2)
   const moreReasons = h.reasons.slice(2)
 
@@ -460,7 +465,18 @@ function PortfolioRow({
       </td>
 
       <td className='px-3 py-2.5'>
-        {sprint ? (
+        {cluster ? (
+          <>
+            <Link
+              to='/flow'
+              search={{ cluster: cluster.id }}
+              className='hover:underline'
+            >
+              {t('pod.label')}
+            </Link>
+            <div className='text-xs text-muted-foreground'>{cluster.name}</div>
+          </>
+        ) : sprint ? (
           <SprintCell sprint={sprint} />
         ) : sprintsPending ? (
           <Skeleton className='h-8 w-36' />

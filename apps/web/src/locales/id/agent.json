@@ -1,4 +1,11 @@
 {
+  "pod": {
+    "checks": "Pemeriksaan sebelum diserahkan ke orang",
+    "description": "Awak mengerjakan kartu di Building yang diberi tag agent-ready oleh orang. Awak tidak mengambil kartu dari Ready.",
+    "needs": "Mulai hanya bila G1 lulus, label kontrak beres, kelas data dan risk tier terisi, dan koneksi modelnya boleh memproses data itu.",
+    "limits": "Tidak boleh mengubah acceptance test, CI, AGENTS.md, migrasi lama, atau dependensi. Berhenti setelah 3 kali atau 45 menit. Batas tiap repo ditulis di .kemudi/policy.toml.",
+    "merge": "Merge selalu oleh orang, lewat pull request di Git host. Awak meninggalkan teks pull request di kartu."
+  },
   "unavailable": "Pengaturan Awak tidak dapat dijangkau. Pastikan orchestrator Kemudi AI sedang berjalan.",
   "lastChange": "Terakhir diubah oleh {{who}}, {{when}}",
   "botAccess": {
@@ -685,6 +692,14 @@
     }
   },
   "intake": {
+    "pod": {
+      "intro": "Semua yang diminta masuk Intake dulu, lalu melewati G0 dan G1.",
+      "one": "Satu permintaan",
+      "oneHint": "Dari chat, email, atau rapat, dengan kata-kata klien dan buktinya.",
+      "many": "Draf dari dokumen",
+      "closed": "AI belum boleh membaca dokumen klien ini",
+      "permit": "Catat izin tertulisnya"
+    },
     "title": "Intake",
     "intro": "Tempel brief, catatan rapat, atau email klien, atau tambahkan dokumen atau spreadsheet kebutuhan. Kemudi menyusun draf user story untuk Anda periksa dan sunting, lalu membuatnya di backlog.",
     "agentOff": {
