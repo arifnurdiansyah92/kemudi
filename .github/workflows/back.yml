@@ -1,0 +1,55 @@
+name: back
+
+# kemudi-back is a fork of taiga-back 6.10.2; its own suite plus Kemudi's
+# tests (sprint_access, kemudi_flow) run against a real Postgres.
+
+on:
+  push:
+    branches: [main]
+    paths: ['services/kemudi-back/**', '.github/workflows/back.yml']
+  pull_request:
+    paths: ['services/kemudi-back/**', '.github/workflows/back.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: back-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: services/kemudi-back
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16.16-alpine
+        env:
+          POSTGRES_DB: taiga
+          POSTGRES_USER: taiga
+          POSTGRES_PASSWORD: taiga
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U taiga" --health-interval 5s
+          --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'  # as docker/Dockerfile
+          cache: pip
+          cache-dependency-path: services/kemudi-back/requirements*.txt
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gettext libpq-dev
+      - run: pip install -r requirements.txt -r requirements-contribs.txt
+      # requirements-devel.txt pins for Python 3.10; only these are needed.
+      - run: pip install factory-boy==3.2.1 pytest==9.0.1 pytest-django==4.11.1 python-jose
+      - name: Tests
+        env:
+          DJANGO_SETTINGS_MODULE: tests.config
+        run: |
+          cp settings/config.py.dev.example settings/config.py
+          python -m pytest -q -W ignore
