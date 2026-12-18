@@ -55,7 +55,7 @@ from sqlalchemy.orm import Session
 
 from ..config import Settings
 from ..store import SETUP_ACTIVE, AwakEnvVar, AwakSetupRun
-from . import checks, config_store, detect, runbook, secrets, skills, vault
+from . import checks, config_store, detect, llm_conn, routes, runbook, secrets, skills, vault
 from . import usage as awak_usage
 from .agent import AgentError
 from .gitops import GitError
@@ -63,6 +63,7 @@ from .prompts import RoleScope, render
 from .runbook import ENV_REF_RE, Runbook
 from .runner import RunnerError, RunnerRejected, RunnerUnknownOp
 from .svc import SvcError, SvcRejected
+from .verdict import safe_screenshot
 
 log = logging.getLogger(__name__)
 
@@ -122,6 +123,12 @@ def _own(path: Path, uid: int) -> None:
 
 def setup_root(settings: Settings, slug: str) -> Path:
     return Path(settings.workspace_dir) / slug / "setup"
+
+
+def kept_shot(settings: Settings, run_id: int) -> Path:
+    """The proof's screenshot, outside the workspace: an admin looks at it
+    later, when another project's run may have cleared that."""
+    return Path(settings.repos_dir) / "setup-shots" / f"{run_id}.png"
 
 
 def contained(settings: Settings, slug: str) -> Path | None:
@@ -486,7 +493,11 @@ class SetupRunner:
 
     def _propose(self, run: AwakSetupRun) -> None:
         slug = run.project_slug
-        cfg, _ = self._config(slug)
+        cfg, keys = self._config(slug)
+        self.w.clear_workspace(slug)
+        for rc in cfg.repos:
+            if not (setup_root(self.s, slug) / rc.name).is_dir():  # cleared since the last step
+                self._checkout(cfg, rc, keys, sync=True)
         setup_root(self.s, slug).mkdir(parents=True, exist_ok=True)
         root = contained(self.s, slug)
         if root is not None:
@@ -509,12 +520,19 @@ class SetupRunner:
                 kit = skills.prepare_set(self.s, db, [])
             except (OSError, ValueError) as e:
                 raise SetupInfra(f"skill set could not be prepared: {e}") from e
+        # On the pod workflow the repo's code is at least internal data.
+        data = ({"data_class": "Internal", "permission": True}
+                if self.w.taiga.project(slug).pod else {})
         with self.w.sessions() as db:
             awak_usage.check(db, slug)
+            conn = llm_conn.describe(db, self.s, slug, None, self.s.awak_model)
+        if data and routes.refusal(self.s, conn, **data):
+            raise SetupBlocked(f"the model connection {conn.host or '(none)'} is not cleared for "
+                               "this project's code (KEMUDI_LLM_ROUTES on the server).")
         try:
             report, cost = self.w.agent.run(PURPOSE, self.s.awak_model, system, task,
                                             slug=slug, profile=kit.profile,
-                                            setup_run_id=run.id)
+                                            setup_run_id=run.id, **data)
         except (AgentError, awak_usage.BudgetExceeded) as e:
             # a turn that broke off was paid for all the same
             self._add_cost(run.id, getattr(e, "cost_idr", 0.0))
@@ -568,8 +586,21 @@ class SetupRunner:
             logs = getattr(e, "logs", "") or ""
             self._failed_round(run, steps, resources, str(e), logs)
             return
+        self._keep_shot(run, shot)
         self._set(run.id, "proving", state="ready", steps=self._clean_steps(slug, steps),
                   screenshot=shot, resources=resources, missing_env=[], error="")
+
+    def _keep_shot(self, run: AwakSetupRun, shot: str) -> None:
+        root = contained(self.s, run.project_slug)
+        found = safe_screenshot(str(root / shot), root) if shot and root is not None else None
+        if found is None:
+            return
+        kept = kept_shot(self.s, run.id)
+        try:
+            kept.parent.mkdir(parents=True, exist_ok=True)
+            kept.write_bytes(found.read_bytes())
+        except OSError as e:  # the proof stands without its picture
+            log.warning("awak: setup run %s: the screenshot was not kept: %s", run.id, e)
 
     # ---------------------------------------------------------------- proof
     def _proof(self, run: AwakSetupRun, rb: Runbook, steps: list[dict],

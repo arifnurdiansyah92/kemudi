@@ -16,7 +16,17 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import JSON, ForeignKey, String, Text, UniqueConstraint, create_engine, inspect, text
+from sqlalchemy import (
+    JSON,
+    DateTime,
+    ForeignKey,
+    String,
+    Text,
+    UniqueConstraint,
+    create_engine,
+    inspect,
+    text,
+)
 from sqlalchemy.types import TypeDecorator
 from sqlalchemy.pool import StaticPool
 from sqlalchemy.orm import (
@@ -132,6 +142,22 @@ class EncryptedText(TypeDecorator):
         return decrypt_field(value)
 
 
+class UtcDateTime(TypeDecorator):
+    """A moment, whatever zone it was given in. SQLite keeps no zone: a time
+    in WIB written as it is would be read back as UTC, seven hours off."""
+
+    impl = DateTime
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        if value is not None and value.tzinfo is not None:
+            return value.astimezone(UTC).replace(tzinfo=None)
+        return value
+
+    def process_result_value(self, value, dialect):
+        return value.replace(tzinfo=UTC) if value is not None and value.tzinfo is None else value
+
+
 # --- which project an AI call is for --------------------------------------------
 
 _ai_call_project: ContextVar[str] = ContextVar("ai_call_project", default="")
@@ -164,6 +190,9 @@ class Contract(Base):
     # Rupiah figures are shown in CR check results only when the project
     # opts in: the estimates are indicative (see the pilot backtest).
     show_prices: Mapped[bool] = mapped_column(default=False)
+    # The uploaded file (kept under this hash in the evidence folder, so an
+    # addendum can name the document it was checked against).
+    sha256: Mapped[str] = mapped_column(String(64), default="")
 
 
 class BaselineVersion(Base):
@@ -523,6 +552,13 @@ class AwakLlmAlias(Base):
     # accounting and the per-story token cap).
     job_id: Mapped[int | None] = mapped_column(default=None)
     setup_run_id: Mapped[int | None] = mapped_column(default=None)
+    # The data class of a pod card (awak/routes.py) and whether the client
+    # allows AI to read its data. NULL: a project without the pod workflow,
+    # where the proxy does not ask.
+    data_class: Mapped[str | None] = mapped_column(String(40), default=None)
+    data_permission: Mapped[bool | None] = mapped_column(default=None)
+    # Set when the proxy refused a call because of that class.
+    route_stop: Mapped[str] = mapped_column(Text, default="")
     # Set when the proxy refused a call over the project's token budget.
     budget_stop: Mapped[str] = mapped_column(Text, default="")
 
@@ -691,6 +727,264 @@ class AwakNote(Base):
     text: Mapped[str] = mapped_column(String(300))
 
 
+# --- the pod workflow (kemudi_ai/pods) -------------------------------------------
+# Cards, columns, pods and limits are kemudi-back's (kemudi_flow). Rows here
+# are keyed by Taiga's project and story ids: a deleted project's slug can be
+# given out again, its id cannot.
+
+
+class PodCluster(Base):
+    """A cluster's calendar and agreed limits (pods/settings.py)."""
+
+    __tablename__ = "pod_clusters"
+    cluster_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    # {"tz", "start", "end", "holidays": {iso date: name}}; {} = the defaults
+    calendar: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    # {"intake", "shaping", "ready": working days; "review_hours", "blocked_hours"}
+    limits: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    # What the scorecard is about, e.g. the pilot: {"start", "end"} (ISO dates)
+    period: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    updated_by: Mapped[str] = mapped_column(String(200), default="")
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
+class PodProject(Base):
+    """What a pod project's contract side needs besides the contract itself."""
+
+    __tablename__ = "pod_projects"
+    project_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    slug: Mapped[str] = mapped_column(String(200), index=True)
+    # The client's written permission to let a model read its documents:
+    # {"allowed", "signer", "date", "evidence", "by", "at"}; {} = not asked.
+    ai_permission: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    # Who may sign for the client: [{"name", "position", "email", "may": [...]}]
+    signatories: Mapped[list[Any]] = mapped_column(default=list)
+    # {"type": lumpsum|man_month|mixed, "buyer": government|bumn|private, "value_idr"}
+    terms: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    updated_by: Mapped[str] = mapped_column(String(200), default="")
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
+class PodGate(Base):
+    """One decision at a gate. Append-only: a correction is a new row."""
+
+    __tablename__ = "pod_gates"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(index=True)
+    project_slug: Mapped[str] = mapped_column(String(200))
+    story_id: Mapped[int] = mapped_column(index=True)
+    story_ref: Mapped[int] = mapped_column()
+    gate: Mapped[str] = mapped_column(String(5))  # g0 | g1 | g2 | g3
+    # g0: pass postpone reject reshape split stop; g1, g2: pass return;
+    # g3: reached partly missed
+    outcome: Mapped[str] = mapped_column(String(12))
+    decided_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    recorded_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    recorded_by_id: Mapped[int | None] = mapped_column(default=None)
+    recorded_by: Mapped[str] = mapped_column(String(200), default="")
+    # Whose decision it is when somebody else typed it in.
+    on_behalf: Mapped[str] = mapped_column(String(200), default="")
+    notes: Mapped[str] = mapped_column(Text, default="")
+    # Requirements that were open when it passed: [{"key", "reason"}]
+    open_items: Mapped[list[Any]] = mapped_column(default=list)
+    # The bet as it was decided (appetite, class, tier, label...), and for G3
+    # the result.
+    data: Mapped[dict[str, Any]] = mapped_column(default=dict)
+
+
+class PodCheck(Base):
+    """One ticked line of a gate's checklist, with its evidence."""
+
+    __tablename__ = "pod_checks"
+    __table_args__ = (UniqueConstraint("story_id", "gate", "item"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(index=True)
+    story_id: Mapped[int] = mapped_column(index=True)
+    gate: Mapped[str] = mapped_column(String(5))
+    item: Mapped[str] = mapped_column(String(30))
+    done: Mapped[bool] = mapped_column(default=True)
+    # By the Tech Anchor, or by a stand-in the Delivery Manager named.
+    anchor: Mapped[bool] = mapped_column(default=False)
+    evidence: Mapped[str] = mapped_column(Text, default="")
+    by_id: Mapped[int | None] = mapped_column(default=None)
+    by: Mapped[str] = mapped_column(String(200), default="")
+    at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
+class PodAsk(Base):
+    """A question to the client, from asking to the written answer. It stops
+    the appetite clock, feeds the client's latency and is the evidence of a
+    sign-off. The answer is filled in once; a correction is a new row."""
+
+    __tablename__ = "pod_asks"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(index=True)
+    project_slug: Mapped[str] = mapped_column(String(200))
+    story_id: Mapped[int] = mapped_column(index=True)
+    story_ref: Mapped[int] = mapped_column()
+    # clarification | g1 | uat | cr_offer | cr_interim | addendum | bast
+    kind: Mapped[str] = mapped_column(String(15))
+    question: Mapped[str] = mapped_column(Text, default="")
+    # What was put in front of the client: [{"label", "url"}]
+    package: Mapped[list[Any]] = mapped_column(default=list)
+    change_id: Mapped[int | None] = mapped_column(default=None)
+    asked_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    asked_by: Mapped[str] = mapped_column(String(200), default="")
+    recipient: Mapped[str] = mapped_column(String(200), default="")
+    channel: Mapped[str] = mapped_column(String(20), default="")
+    sla_days: Mapped[int] = mapped_column(default=3)
+    reminded_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+    escalated_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+    # approved | approved_with_notes | rejected | postponed | withdrawn
+    answer: Mapped[str | None] = mapped_column(String(20), default=None)
+    answered_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+    signer: Mapped[str] = mapped_column(String(200), default="")
+    position: Mapped[str] = mapped_column(String(200), default="")
+    # email | signed_document | e_signature | minutes | letter | whatsapp
+    method: Mapped[str] = mapped_column(String(20), default="")
+    # [{"name", "url", "attachment": id, "sha256"}]
+    evidence: Mapped[list[Any]] = mapped_column(default=list)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    # UAT: {"passed", "failed", "undecided"}
+    counts: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    recorded_by: Mapped[str] = mapped_column(String(200), default="")
+    recorded_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+
+
+class PodLabel(Base):
+    """A person's contract label on a card, with the contract's own clause.
+    Append-only: the newest row is the label. The AI check only suggests."""
+
+    __tablename__ = "pod_labels"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(index=True)
+    project_slug: Mapped[str] = mapped_column(String(200))
+    story_id: Mapped[int] = mapped_column(index=True)
+    story_ref: Mapped[int] = mapped_column()
+    # in_baseline | cr_candidate | needs_clarification | no_contract
+    label: Mapped[str] = mapped_column(String(25))
+    clause: Mapped[str] = mapped_column(String(300), default="")
+    reason: Mapped[str] = mapped_column(Text, default="")  # internal
+    client_reason: Mapped[str] = mapped_column(Text, default="")  # may go in the annex
+    check_id: Mapped[int | None] = mapped_column(default=None)
+    by_id: Mapped[int | None] = mapped_column(default=None)
+    by: Mapped[str] = mapped_column(String(200), default="")
+    role: Mapped[str] = mapped_column(String(30), default="")
+    at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
+class PodRequest(Base):
+    """A client's request as it came in. The quote never changes: it is what
+    an addendum will cite."""
+
+    __tablename__ = "pod_requests"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(index=True)
+    project_slug: Mapped[str] = mapped_column(String(200))
+    story_id: Mapped[int] = mapped_column(unique=True)
+    story_ref: Mapped[int] = mapped_column()
+    quote: Mapped[str] = mapped_column(Text, default="")
+    source: Mapped[str] = mapped_column(String(20), default="")
+    received_on: Mapped[str] = mapped_column(String(10), default="")  # ISO date
+    requested_by: Mapped[str] = mapped_column(String(200), default="")
+    position: Mapped[str] = mapped_column(String(200), default="")
+    # The bet it came up in: after that bet's sign-off it is new scope.
+    related_ref: Mapped[int | None] = mapped_column(default=None)
+    evidence: Mapped[list[Any]] = mapped_column(default=list)
+    by: Mapped[str] = mapped_column(String(200), default="")
+    at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
+class PodProgress(Base):
+    """How many acceptance tests pass, as PD Technical counted them."""
+
+    __tablename__ = "pod_progress"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(index=True)
+    story_id: Mapped[int] = mapped_column(index=True)
+    passed: Mapped[int] = mapped_column(default=0)
+    total: Mapped[int] = mapped_column(default=0)
+    by: Mapped[str] = mapped_column(String(200), default="")
+    at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
+class PodChange(Base):
+    """A change request (CR) from the label to the signed addendum
+    (pods/changes.py). Money in it is never shown without the right to see it."""
+
+    __tablename__ = "pod_changes"
+    __table_args__ = (UniqueConstraint("project_id", "number"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(index=True)
+    project_slug: Mapped[str] = mapped_column(String(200))
+    story_id: Mapped[int] = mapped_column(index=True)
+    story_ref: Mapped[int] = mapped_column()
+    number: Mapped[int] = mapped_column()
+    title: Mapped[str] = mapped_column(String(500), default="")
+    # recorded, estimating, deciding, offered, drafting, signing, signed,
+    # postponed, rejected, free, withdrawn
+    state: Mapped[str] = mapped_column(String(12), default="recorded")
+    state_since: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    # The estimate being worked on; an offered one is copied to `versions`.
+    estimate: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    versions: Mapped[list[Any]] = mapped_column(default=list)
+    schedule_effect: Mapped[str] = mapped_column(Text, default="")
+    scope_in: Mapped[str] = mapped_column(Text, default="")
+    scope_out: Mapped[str] = mapped_column(Text, default="")
+    # {"position": agree|object|silent, "note", "by", "at"}
+    am_position: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    # [{"outcome", "reason", "by", "at", "version"}]
+    decisions: Mapped[list[Any]] = mapped_column(default=list)
+    # {"number", "date", "evidence"}
+    addendum: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    created_by: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
+class PodTarget(Base):
+    """A scorecard metric's baseline and target. Append-only: the newest row
+    counts, and a changed one says why."""
+
+    __tablename__ = "pod_targets"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cluster_id: Mapped[int] = mapped_column(index=True)
+    metric: Mapped[str] = mapped_column(String(30))
+    baseline: Mapped[float | None] = mapped_column(default=None)
+    target: Mapped[float | None] = mapped_column(default=None)
+    note: Mapped[str] = mapped_column(Text, default="")
+    by: Mapped[str] = mapped_column(String(200), default="")
+    at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
+class PodTyped(Base):
+    """A number only a person has: the pulse average, modules with one
+    contributor, requests found outside Kemudi, pods that want to go on."""
+
+    __tablename__ = "pod_typed"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cluster_id: Mapped[int] = mapped_column(index=True)
+    metric: Mapped[str] = mapped_column(String(30))
+    on: Mapped[str] = mapped_column(String(10))  # ISO date it is about
+    value: Mapped[float] = mapped_column()
+    of: Mapped[float | None] = mapped_column(default=None)
+    note: Mapped[str] = mapped_column(Text, default="")
+    by: Mapped[str] = mapped_column(String(200), default="")
+    at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
+class PodSnapshot(Base):
+    """The scorecard as it was for a review. Never changed afterwards."""
+
+    __tablename__ = "pod_snapshots"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cluster_id: Mapped[int] = mapped_column(index=True)
+    label: Mapped[str] = mapped_column(String(200), default="")
+    data: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    by: Mapped[str] = mapped_column(String(200), default="")
+    at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
 class AwakEvent(Base):
     """Append-only log of job steps."""
 
@@ -807,7 +1101,10 @@ def _set_qa_modes(engine, host_git: str | None) -> None:
 # alters an existing table, so missing columns are added here.
 _MIGRATED_TABLES = ("contracts", "awak_jobs", "awak_projects", "awak_roles", "ai_calls",
                     "awak_llm_aliases", "awak_setup_runs", "awak_skill_versions",
-                    "awak_skills")
+                    "awak_skills",
+                    "pod_clusters", "pod_projects", "pod_gates", "pod_checks", "pod_asks",
+                    "pod_labels", "pod_requests", "pod_progress", "pod_changes", "pod_targets",
+                    "pod_typed", "pod_snapshots")
 
 
 def _sql_literal(value: Any) -> str:

@@ -7,6 +7,15 @@ import httpx
 
 LOCAL_HOSTS = {"kemudi-back", "kemudi-gateway", "localhost", "127.0.0.1"}
 
+# The pod workflow (services/kemudi-back/kemudi_flow): which of its stages plays
+# the part of the stock column the loop names.
+POD_STAGES = {"new": "intake", "ready": "ready", "in-progress": "building",
+              "ready-for-test": "building", "done": "review"}
+# Stages after the human merge: a card there has its code on the default branch.
+POD_MERGED = ("client", "live", "reviewed", "archived")
+# Users Taiga's git webhooks act as (`github-<hash>`...): never a person.
+HOOK_USERS = ("github-", "gitlab-", "bitbucket-", "gogs-")
+
 
 class TaigaError(Exception):
     pass
@@ -28,6 +37,12 @@ class Project:
     slug: str
     statuses: dict[str, int]  # status slug -> id
     status_names: dict[int, str] = field(default_factory=dict)
+    pod: bool = False  # on the pod workflow: `statuses` holds the stock names (board())
+    flow: dict = field(default_factory=dict)  # kemudi_flow's view of it: kind, cluster...
+
+    def name(self, slug: str) -> str:
+        """The column's name on this board, for comments."""
+        return self.status_names.get(self.statuses.get(slug), slug)
 
     def status(self, slug: str) -> int:
         try:
@@ -37,6 +52,22 @@ class Project:
                 f"project {self.slug} has no user story status {slug!r}; "
                 f"has {sorted(self.statuses)}"
             ) from e
+
+
+def board(project_id: int, slug: str, statuses: dict[str, int], names: dict[int, str],
+          flow: dict | None = None) -> Project:
+    """A project with its columns. `flow`: its pod workflow (kemudi_flow), whose
+    `stages` map (stage -> status id) the stock names the loop uses then point
+    at. Without it nothing changes."""
+    if not flow:
+        return Project(id=project_id, slug=slug, statuses=statuses, status_names=names)
+    stages = flow.get("stages") or {}
+    missing = sorted(s for s in set(POD_STAGES.values()) if stages.get(s) not in names)
+    if missing:
+        raise TaigaError(f"project {slug} is on the pod workflow but has no column for: "
+                         + ", ".join(missing))
+    return Project(id=project_id, slug=slug, status_names=names, pod=True,
+                   statuses={k: stages[v] for k, v in POD_STAGES.items()}, flow=flow)
 
 
 def tag_names(story: dict) -> list[str]:
@@ -111,7 +142,22 @@ class Taiga:
         p = self.project_detail(slug)
         statuses = {s["slug"]: s["id"] for s in p.get("us_statuses", [])}
         names = {s["id"]: s["name"] for s in p.get("us_statuses", [])}
-        return Project(id=p["id"], slug=slug, statuses=statuses, status_names=names)
+        return board(p["id"], slug, statuses, names, self._flow(p["id"]))
+
+    def _flow(self, project_id: int) -> dict | None:
+        """The project's pod workflow; None when it is off, or on a backend
+        without it."""
+        try:
+            flow = self._req("GET", f"/kemudi-flow/projects/{project_id}").json()
+        except TaigaError as e:
+            if "HTTP 404" in str(e):
+                return None
+            raise
+        return flow if flow.get("enabled") else None
+
+    def card(self, story_id: int) -> dict:
+        """The pod workflow's card: stage, lane, bet fields, log, pull requests."""
+        return self._req("GET", f"/kemudi-flow/cards/{story_id}").json()
 
     def stories(self, project_id: int, status_id: int, tag: str) -> list[dict]:
         r = self._req(

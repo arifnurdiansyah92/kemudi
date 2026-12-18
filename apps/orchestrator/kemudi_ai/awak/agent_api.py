@@ -493,13 +493,17 @@ def cancel_setup(slug: str, run_id: int, user: TaigaUser = Depends(admin),
 def get_setup_screenshot(slug: str, run_id: int, _: TaigaUser = Depends(member),
                          db: Session = Depends(get_db),
                          settings: Settings = Depends(get_settings)):
-    """The proof's screenshot: a PNG inside the project's setup folder only."""
+    """The proof's screenshot: the kept copy, or (a run from before copies
+    were kept) a PNG inside the project's setup folder."""
     from .verdict import safe_screenshot
 
     run = _setup_run(db, slug, run_id)
-    root = setup_runs.contained(settings, slug)
-    path = (safe_screenshot(str(root / run.screenshot), root)
-            if run.screenshot and root is not None else None)
+    root, kept = setup_runs.contained(settings, slug), setup_runs.kept_shot(settings, run.id)
+    path = None
+    if run.screenshot and kept.is_file():
+        path = kept
+    elif run.screenshot and root is not None:
+        path = safe_screenshot(str(root / run.screenshot), root)
     if path is None:
         raise HTTPException(404, "no screenshot")
     return Response(path.read_bytes(), media_type="image/png",
@@ -1511,7 +1515,7 @@ async def intake_draft(
     text: str = Form(""),
     lang: Literal["id", "en"] = Form("id"),
     file: UploadFile | None = File(None),
-    _: TaigaUser = Depends(member),
+    user: TaigaUser = Depends(member),
     llm: LLM = Depends(get_llm),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
@@ -1522,9 +1526,11 @@ async def intake_draft(
 
     from ..documents import extract_text
     from ..llm import LLMError
+    from ..pods import consent
     from . import repo_context
     from .intake import draft_stories, earlier
 
+    consent.require(db, settings, user, slug)
     body = text.strip()
     if file is not None:
         try:

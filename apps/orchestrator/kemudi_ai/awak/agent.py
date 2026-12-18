@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from ..config import Settings
 from ..store import AwakLlmAlias, record_ai_call
-from . import llm_conn, skills
+from . import llm_conn, routes, skills
 from . import usage as awak_usage
 
 log = logging.getLogger(__name__)
@@ -36,13 +36,16 @@ class Agent(Protocol):
     def run(self, purpose: str, model: str, system: str, task: str, *,
             slug: str = "", role_id: int | None = None,
             profile: str, job_id: int | None = None,
-            setup_run_id: int | None = None) -> tuple[str, float]:
+            setup_run_id: int | None = None, data_class: str | None = None,
+            permission: bool | None = None) -> tuple[str, float]:
         """Run to completion; returns (final text, cost in IDR). `model` is the
         server-default model; `slug`/`role_id` pick the BYOK connection;
         `profile` is the run's skill-set profile (skills.prepare_set);
-        `job_id`/`setup_run_id` name what the run is for (usage, budgets).
+        `job_id`/`setup_run_id` name what the run is for (usage, budgets);
+        `data_class`/`permission` say what data the run reads (routes.py).
         Raises usage.BudgetExceeded when the proxy refused a model call over
-        the project's budget or the story's cap."""
+        the project's budget or the story's cap, routes.RouteRefused when it
+        did because of the data class."""
         ...
 
 
@@ -72,14 +75,16 @@ class HermesAgent:
     def run(self, purpose: str, model: str, system: str, task: str, *,
             slug: str = "", role_id: int | None = None,
             profile: str, job_id: int | None = None,
-            setup_run_id: int | None = None) -> tuple[str, float]:
+            setup_run_id: int | None = None, data_class: str | None = None,
+            permission: bool | None = None) -> tuple[str, float]:
         if not skills.PROFILE_RE.match(profile or ""):
             raise AgentError(f"not a skill-set profile: {profile!r}")
         with self.sessions() as db:
             conn = llm_conn.describe(db, self.settings, slug, role_id, model)
             alias = llm_conn.register_alias(db, self.settings, slug, role_id, model, purpose,
                                             profile=profile, job_id=job_id,
-                                            setup_run_id=setup_run_id)
+                                            setup_run_id=setup_run_id,
+                                            data_class=data_class, permission=permission)
         body = {
             "model": alias,
             "messages": [
@@ -104,6 +109,10 @@ class HermesAgent:
             with self.sessions() as s:
                 stopped = self._budget_stop(s, alias, slug, job_id)
                 failure = llm_conn.provider_failure(s, alias)
+                row = s.get(AwakLlmAlias, alias)
+                refused = (row.route_stop if row is not None else "") or ""
+            if refused:
+                raise routes.RouteRefused(refused, self._cost(alias, usage, slug, conn.model))
             if stopped is not None:
                 # The proxy refused a call over the budget: the run's answer
                 # is not the story's work.

@@ -44,6 +44,11 @@ PROJECT_ACTIONS = frozenset({
     "contract_settings",        # show_prices
     "cr_check",                 # a CR check run on a ticket (label, never the text)
     "cr_verdict",               # the PM's agree/disagree on a CR check
+    # The pod workflow (kemudi_ai/pods)
+    "pod_request", "pod_label", "pod_gate", "pod_release", "pod_warn",
+    "pod_ask", "pod_remind", "pod_answer", "pod_notes_closed",
+    "pod_cr_estimate", "pod_cr_position", "pod_cr_decision", "pod_cr_reopen", "pod_cr_withdraw",
+    "pod_contract",             # signatories, terms, the client's AI permission
 })
 # Decision actions about the instance (the skill library): the subject is the
 # skill or marketplace, kept in the detail; project_slug is ''.

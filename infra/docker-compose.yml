@@ -224,6 +224,12 @@ services:
       # when a project brings no key of its own).
       KEMUDI_AI_BASE_URL: "${KEMUDI_AI_BASE_URL:-}"
       KEMUDI_AI_API_KEY: "${KEMUDI_AI_API_KEY:-}"
+      # What each model host is (company | gateway | onprem), as JSON. Pod
+      # projects send data only to hosts listed for its class; an unlisted
+      # host sees public data only (docs/pod/panduan.md).
+      KEMUDI_LLM_ROUTES: "${KEMUDI_LLM_ROUTES:-}"
+      # Model prices per 1M tokens, as JSON, over the built-in table.
+      KEMUDI_LLM_PRICES: "${KEMUDI_LLM_PRICES:-}"
       KEMUDI_LLM_PROXY_TOKEN: "${KEMUDI_LLM_PROXY_TOKEN:?run scripts/init-secrets.sh}"
       # Production mode: refuse to start with an empty or placeholder secret
       # key or proxy token. Model prompts are kept as hashes unless

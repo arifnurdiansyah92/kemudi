@@ -201,6 +201,11 @@ class Merger:
             if branch_sha != job.last_sha:
                 raise MergeFailed(f"branch berubah sejak QA (`{branch_sha[:8]}` bukan "
                                   f"`{job.last_sha[:8]}`).")
+            on_remote = repo.remote_branch(job.branch)
+            if on_remote and on_remote != job.last_sha:
+                raise MergeFailed(f"ada commit baru di branch `{job.branch}` yang belum "
+                                  f"diperiksa (`{on_remote[:8]}`). Kembalikan kartu supaya Awak "
+                                  "memeriksa ulang dengan commit itu, atau merge di Git host.")
             workdir = None
             if repo.is_ancestor(default_sha, branch_sha):
                 # A fast-forward to the exact commit QA passed: nothing new to check.

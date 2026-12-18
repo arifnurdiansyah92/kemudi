@@ -25,6 +25,8 @@ from . import audit, cr_check, portfolio, retention
 from .awak import agent_api, llm_proxy, marketplace_api, skills_api, usage_api
 from .product import api as product_api
 from .product import service as product_service
+from .pods import api as pods_api
+from .pods import consent, evidence
 from .backtest import metrics, run_backtest
 from .baseline import BaselineItem, draft_baseline
 from .config import Settings, check_production, get_settings
@@ -101,6 +103,7 @@ app.include_router(llm_proxy.router)
 app.include_router(audit.router)
 app.include_router(retention.router)
 app.include_router(portfolio.router)
+app.include_router(pods_api.router)
 
 
 def _contract(db: Session, slug: str) -> Contract:
@@ -189,6 +192,7 @@ def get_contract(slug: str, acc: ProjectAccess = Depends(access), db: Session = 
     return {
         "contract": {
             "filename": c.filename,
+            "sha256": c.sha256,
             "lang": c.lang,
             "rate_card": c.rate_card if money else None,
             "sections": c.sections,
@@ -212,10 +216,12 @@ async def upload_contract(
     rate_card: str = Form('{"per_day": {}}'),
     user: TaigaUser = Depends(admin),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ):
+    content = await file.read()
     try:
         rc = RateCard.model_validate_json(rate_card)
-        sections = extract_sections(file.filename or "", await file.read())
+        sections = extract_sections(file.filename or "", content)
     except (ValueError, ValidationError) as e:
         raise HTTPException(422, str(e)) from e
     c = db.query(Contract).filter_by(project_slug=slug).one_or_none()
@@ -224,8 +230,10 @@ async def upload_contract(
         db.add(c)
     c.filename, c.lang, c.rate_card = file.filename or "", lang, rc.model_dump()
     c.sections = [s.model_dump() for s in sections]
+    c.sha256 = evidence.keep(settings, f"contract-{slug}", content)
     db.commit()
-    record_decision(db, actor(user), "upload_contract", slug, {"filename": c.filename, "sections": len(sections)})
+    record_decision(db, actor(user), "upload_contract", slug,
+                    {"filename": c.filename, "sections": len(sections), "sha256": c.sha256})
     return {"sections": c.sections}
 
 
@@ -248,10 +256,12 @@ def generate_draft(
     user: TaigaUser = Depends(admin),
     db: Session = Depends(get_db),
     llm: LLM = Depends(get_llm),
+    settings: Settings = Depends(get_settings),
 ):
     from .documents import Section
 
     c = _contract(db, slug)
+    consent.require(db, settings, user, slug)
     try:
         with ai_project(slug):
             items = draft_baseline(llm, [Section.model_validate(s) for s in c.sections], c.lang)
@@ -320,8 +330,10 @@ async def start_backtest(
     db: Session = Depends(get_db),
     sessions: sessionmaker[Session] = Depends(get_sessions),
     llm: LLM = Depends(get_llm),
+    settings: Settings = Depends(get_settings),
 ):
     c = _contract(db, slug)
+    consent.require(db, settings, user, slug)
     approved = _approved(db, c)
     if not approved:
         raise HTTPException(409, "approve a baseline first")
@@ -440,6 +452,7 @@ def run_cr_check(
     llm: LLM = Depends(get_llm),
     settings: Settings = Depends(get_settings),
 ):
+    consent.require(db, settings, user, slug)
     c, b = cr_check.latest_baseline(db, slug)
     if body.text and body.text.strip():
         subject = (body.subject or "").strip()
@@ -553,6 +566,7 @@ async def intake(
 
     if slug not in settings.awak_project_slugs() and not config_store.is_enabled(db, slug):
         raise HTTPException(409, "Awak is not enabled for this project")
+    consent.require(db, settings, user, slug)
     body = text.strip()
     if file is not None:
         try:

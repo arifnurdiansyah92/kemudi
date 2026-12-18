@@ -766,3 +766,85 @@ def test_a_failed_test_carries_its_trace_evidence(runner, tmp_path, monkeypatch)
     assert "evidence" not in tests[0] and "evidence" not in tests[2]
     assert tests[1]["evidence"] == {"http": [{"method": "DELETE", "url": "/api/u/1",
                                               "status": 500, "body": ""}], "console": []}
+
+
+def test_squash_leaves_one_commit_in_kemudis_words(runner, tmp_path):
+    import subprocess
+
+    def out(*args):
+        return subprocess.run(["git", *args], cwd=d, capture_output=True, text=True,
+                              check=True).stdout.strip()
+
+    d = tmp_path / "demo" / "us-4" / "web"
+    d.mkdir(parents=True)
+    _git(d, "init", "-q", "-b", "main")
+    _git(d, "config", "user.email", "agen@lain")
+    _git(d, "config", "user.name", "x")
+    _git(d, "config", "core.autocrlf", "false")
+    (d / "a.txt").write_text("1\n")
+    _git(d, "add", "-A")
+    _git(d, "commit", "-q", "-m", "init")
+    start = out("rev-parse", "HEAD")
+    _git(d, "checkout", "-q", "-b", "awak/4-x")
+    (d / "a.txt").write_text("rahasia\n")
+    _git(d, "commit", "-q", "-am", "satu")
+    (d / "a.txt").write_text("2\n")
+    _git(d, "commit", "-q", "-am", "TG-9 #live dua")
+    (d / "b.txt").write_text("sisa\n")
+    here = {"path": "demo/us-4/web"}
+    res = runner.op_commit({**here, "message": "sisa", "since": [start, start]})
+    assert res["ok"] and res["committed"] and res["subjects"] == ["TG-9 #live dua", "satu"]
+    assert runner.op_squash({**here, "onto": start, "main": start, "message": "TG-4 dua"})["ok"]
+    assert out("log", "--format=%s|%ae|%P") == f"TG-4 dua|awak@kemudi.local|{start}\ninit|agen@lain|"
+    assert out("show", "HEAD:a.txt") == "2" and out("status", "--porcelain") == ""
+
+    # The default branch moved and was merged in: it stays a parent.
+    one = out("rev-parse", "HEAD")
+    _git(d, "checkout", "-q", "main")
+    (d / "c.txt").write_text("main\n")
+    _git(d, "add", "-A")
+    _git(d, "commit", "-q", "-m", "main")
+    main = out("rev-parse", "HEAD")
+    _git(d, "checkout", "-q", "awak/4-x")
+    _git(d, "merge", "-q", "--no-edit", "main")
+    runner.op_squash({**here, "onto": one, "main": main, "message": "TG-4 tiga"})
+    assert out("log", "-1", "--format=%P") == f"{one} {main}"
+
+    # Work that was undone again leaves nothing, not an empty commit.
+    two = out("rev-parse", "HEAD")
+    (d / "a.txt").write_text("3\n")
+    _git(d, "commit", "-q", "-am", "coba")
+    _git(d, "revert", "--no-edit", "HEAD")
+    assert runner.op_squash({**here, "onto": two, "main": main, "message": "m"}) == {
+        "ok": True, "sha": two}
+    assert out("rev-parse", "HEAD") == two
+    # Asked again because the answer was lost: the same commit, not another.
+    (d / "a.txt").write_text("4\n")
+    _git(d, "commit", "-q", "-am", "empat")
+    call = {**here, "onto": two, "main": main, "message": "TG-4 empat"}
+    assert runner.op_squash(call) == runner.op_squash(call) == {
+        "ok": True, "sha": out("rev-parse", "HEAD")}
+    two = out("rev-parse", "HEAD")
+
+    # The checkout's config is the agent's, and it does not get to sign.
+    _git(d, "config", "author.email", "orang@kantor")
+    _git(d, "config", "committer.email", "orang@kantor")
+    (d / "a.txt").write_text("5\n")
+    (d / ".git" / "index.lock").write_text("")  # left by a git that was killed
+    assert runner.op_commit({**here, "since": [two]})["committed"]
+    assert runner.op_squash({**here, "onto": two, "main": main, "message": "TG-4 lima"})["ok"]
+    assert out("log", "-1", "--format=%ae %ce") == "awak@kemudi.local awak@kemudi.local"
+    assert out("show", "HEAD:a.txt") == "5"
+
+    # A run that only moves a file, committed or not, has done something.
+    two = out("rev-parse", "HEAD")
+    _git(d, "mv", "b.txt", "b2.txt")
+    assert runner.op_commit({**here, "since": [two]})["committed"]
+    runner.op_squash({**here, "onto": two, "main": main, "message": "TG-4 enam"})
+    assert out("log", "-1", "--format=%s") == "TG-4 enam"
+    assert "b2.txt" in out("ls-tree", "--name-only", "HEAD").split()
+    two = out("rev-parse", "HEAD")
+    for bad in ({"onto": "main", "main": main, "message": "m"},
+                {"onto": two, "main": main, "message": " "}):
+        assert "infra_error" in runner.op_squash({**here, **bad})
+    assert "infra_error" in runner.op_commit({**here, "since": ["--all"]})

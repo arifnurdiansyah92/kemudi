@@ -17,6 +17,7 @@ dependencies = [
   "cryptography>=43",
   "pyyaml>=6",
   "openpyxl>=3.1",
+  "tzdata>=2025.1",
 ]
 
 [dependency-groups]

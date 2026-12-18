@@ -139,22 +139,24 @@ def code_task(workspace: str, ref: int, subject: str, description: str,
               feedback: str = "", siblings: list[str] | None = None,
               unavailable: list[str] | None = None, previous_report: str = "",
               fix_round: bool = False, notes: list[str] | None = None,
-              taken_over: str = "") -> str:
+              taken_over: str = "", brief: str = "", rules: str = REPORT_RULES) -> str:
     """`fix_round`: a further run inside the same attempt (the checks or the
     review found problems in the run just before); `previous_report` is what
     the agent reported last time, so it does not start from nothing.
     `notes`: what earlier runs on this repo left for the next one.
     `taken_over`: this role continues a story a narrower role could not
-    finish; the text is that role's reason."""
+    finish; the text is that role's reason. `brief` and `rules`: the limits
+    and the report endings of a pod card (pod_guard.py)."""
     parts = [
         f"Workspace: {workspace}",
         f"User story #{ref}: {subject}",
         "",
         description.strip(),
         "",
+        *([brief, ""] if brief else []),
         WORK_METHOD,
         "",
-        REPORT_RULES,
+        rules,
     ]
     if notes:
         parts += [
@@ -201,7 +203,7 @@ def code_task(workspace: str, ref: int, subject: str, description: str,
 
 
 def review_task(workspace: str, ref: int, subject: str, description: str, base: str,
-                human_feedback: str = "", failure: str = "") -> str:
+                human_feedback: str = "", failure: str = "", brief: str = "") -> str:
     """`human_feedback`: what a person asked when they sent the story back;
     the reviewer checks the change does it (a request for a code change the
     diff does not have is blocking). `failure`: what the checks or browser QA
@@ -213,6 +215,7 @@ def review_task(workspace: str, ref: int, subject: str, description: str, base: 
         "",
         description.strip(),
         "",
+        *([brief, ""] if brief else []),
         f"The change is `git diff {base}...HEAD` (run `git log --oneline {base}..HEAD` "
         "for its commits). Do not modify anything. End with the JSON verdict.",
     ]

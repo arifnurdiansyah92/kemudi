@@ -1,0 +1,11 @@
+# Tier 3: hanya Tech Anchor yang bisa menyetujui. Ganti
+# ORG/tech-anchor dengan tim atau nama pengguna yang benar, dan aktifkan
+# "Require review from Code Owners". Samakan dengan tier3 di .kemudi/policy.toml.
+
+**/auth/            @ORG/tech-anchor
+**/payment*/        @ORG/tech-anchor
+**/migrations/      @ORG/tech-anchor
+/infra/             @ORG/tech-anchor
+Dockerfile*         @ORG/tech-anchor
+/.github/           @ORG/tech-anchor
+/.kemudi/           @ORG/tech-anchor

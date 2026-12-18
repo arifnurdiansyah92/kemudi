@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from ..auth import ProjectAccess, TaigaUser, current_user
 from ..config import Settings, get_settings
 from ..deps import access, actor, get_db, get_sessions, member
+from ..pods import consent
 from ..store import ProductRun, record_decision
 from . import KINDS, NEEDS_WEB, agents
 from .service import ProductService
@@ -87,6 +88,7 @@ def get_agents(slug: str, _: TaigaUser = Depends(member),
 def start_run(slug: str, body: RunIn, user: TaigaUser = Depends(member),
               db: Session = Depends(get_db), settings: Settings = Depends(get_settings),
               service: ProductService = Depends(get_service)):
+    consent.require(db, settings, user, slug)  # a run reads the project's board
     brief = body.brief.strip()
     if body.kind == "custom" and len(brief) < 10:
         raise HTTPException(400, "Tulis arahan riset (minimal 10 karakter).")

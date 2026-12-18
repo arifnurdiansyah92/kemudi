@@ -305,15 +305,80 @@ def op_install(body: dict) -> dict:
     return {"ok": True}
 
 
+# Who signs a commit made here. As environment: the checkout's own config is
+# the agent's to write, and its `author.email` wins over `-c user.email`.
+AS_AWAK = {"GIT_AUTHOR_NAME": "Awak", "GIT_AUTHOR_EMAIL": "awak@kemudi.local",
+           "GIT_COMMITTER_NAME": "Awak", "GIT_COMMITTER_EMAIL": "awak@kemudi.local"}
+
+
+# What a git of the run's that was killed leaves behind: every later git stops
+# at it, and `git add` would leave the work out without saying so.
+STALE_LOCKS = [f".git/{n}.lock" for n in ("index", "HEAD", "config", "packed-refs")]
+
+
 def op_commit(body: dict) -> dict:
+    """Commits what the run left uncommitted. With `since` (commits), the
+    answer also has `subjects`: those of the commits the run made itself,
+    newest first."""
     d = job_dir(body)
+    run(["rm", "-f", "--", *STALE_LOCKS], d, 60)
+    extra: dict = {}
+    since = [str(s) for s in body.get("since") or []]
+    if since:
+        if not all(COMMIT_RE.fullmatch(s) for s in since):
+            return {"infra_error": "commit needs commit shas in since"}
+        code, out = run(["git", *GIT_SAFE, "log", "-20", "--format=%s", "HEAD",
+                         *(f"^{s}" for s in since)], d, 60)
+        if code != 0:
+            return {"infra_error": "git log failed: " + out[-300:]}
+        extra["subjects"] = [line for line in out.splitlines() if line.strip()]
     run(["git", *GIT_SAFE, "add", "-A"], d, 60)
-    code, _ = run(["git", *GIT_SAFE, "diff", "--cached", "--quiet"], d, 60)
+    # --no-renames: `diff --quiet` calls a moved file "no difference".
+    code, _ = run(["git", *GIT_SAFE, "diff", "--cached", "--quiet", "--no-renames"], d, 60)
     if code == 0:
-        return {"ok": True, "committed": False}
+        return {"ok": True, "committed": False, **extra}
     code, out = run(["git", *GIT_SAFE, "commit", "-q", "-m",
-                     str(body.get("message") or "awak: uncommitted changes")], d, 60)
-    return {"ok": code == 0, "committed": code == 0, "output": out}
+                     str(body.get("message") or "awak: uncommitted changes")], d, 60, AS_AWAK)
+    return {"ok": code == 0, "committed": code == 0, "output": out, **extra}
+
+
+def op_squash(body: dict) -> dict:
+    """The branch's files as one commit on top of `onto`, with Kemudi's
+    `message`: what the run wrote in its own commits (another card's number, a
+    secret it took out again) does not leave this machine. `main` stays a
+    second parent when the run merged the default branch in. The files do not
+    change, and a second call finds the commit of the first."""
+    d = job_dir(body)
+    onto, main = str(body.get("onto") or ""), str(body.get("main") or "")
+    message = str(body.get("message") or "").strip()
+    if not COMMIT_RE.fullmatch(onto) or not COMMIT_RE.fullmatch(main) or not message:
+        return {"infra_error": "squash needs the commits onto and main, and a message"}
+
+    def git(*args: str) -> tuple[int, str]:
+        code, out = run(["git", *GIT_SAFE, *args], d, 120, AS_AWAK)
+        return code, out.strip()
+
+    def holds(a: str, b: str) -> bool:
+        return git("merge-base", "--is-ancestor", a, b)[0] == 0
+
+    parents = ["-p", onto]
+    if holds(main, "HEAD") and not holds(main, onto):
+        parents += ["-p", main]
+    me = f"{AS_AWAK['GIT_AUTHOR_NAME']} <{AS_AWAK['GIT_AUTHOR_EMAIL']}>"
+    head = git("show", "-s", "--format=%H%n%P%n%an <%ae>%n%cn <%ce>%n%B", "HEAD")[1].split("\n", 4)
+    if len(parents) == 2 and git("diff", "--quiet", "--no-renames", onto, "HEAD")[0] == 0:
+        new = onto  # nothing changed, whatever the run committed and undid
+    elif (len(head) == 5 and head[1].split() == parents[1::2] and head[2] == head[3] == me
+            and head[4].strip() == message):
+        new = head[0]
+    else:
+        code, new = git("commit-tree", "HEAD^{tree}", *parents, "-m", message)
+        if code != 0 or not COMMIT_RE.fullmatch(new):
+            return {"infra_error": "git commit-tree failed: " + new[-300:]}
+    code, out = git("reset", "-q", "--soft", new)
+    if code != 0:
+        return {"infra_error": "git reset failed: " + out[-300:]}
+    return {"ok": True, "sha": new}
 
 
 GATES = [
@@ -1201,7 +1266,7 @@ def op_fetch_cleanup(body: dict) -> dict:
     return {"ok": True, "removed": not os.path.lexists(target)}
 
 
-OPS = {"install": op_install, "commit": op_commit, "discard": op_discard,
+OPS = {"install": op_install, "commit": op_commit, "squash": op_squash, "discard": op_discard,
        "gates": op_gates, "deploy": op_deploy,
        "qa_reset": op_qa_reset, "qa": op_qa, "clean_check": op_clean_check,
        "health": op_health, "reap": op_reap, "screenshot": op_screenshot,

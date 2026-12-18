@@ -14,16 +14,19 @@ import os
 import re
 import shutil
 import subprocess
+import unicodedata
 import uuid
 from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 from typing import Callable, Iterator
 
-BRANCH_RE = re.compile(r"^awak/us-\d+$")
+# `awak/us-<ref>` (stock boards, every job from before) or `awak/<ref>-<name>`.
+BRANCH_RE = re.compile(r"awak/(?:us-(\d+)|(\d+)-[a-z0-9]+(?:-[a-z0-9]+)*)\Z")
 # Path parts of a story checkout, <workspace>/<slug>/us-<ref>/<repo name>; the
 # runner validates the same shapes (infra/runner/runner.py PATH_RE).
 SLUG_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,99}")
 REPO_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
+AWAK_EMAIL = "awak@kemudi.local"  # the author of commits made in a workspace
 # Passed as GIT_CONFIG_* environment ("command line" scope), so every git
 # process inherits it, including the upload-pack a local fetch spawns. The
 # workspace belongs to another uid (Awak), hence safe.directory.
@@ -53,8 +56,29 @@ class PushRejected(GitError):
     """The remote refused a (non-forced) push: its branch moved."""
 
 
-def branch_for(ref: int) -> str:
-    return f"awak/us-{ref}"
+class BranchMoved(GitError):
+    """The remote branch holds commits Awak did not push."""
+
+
+def branch_for(ref: int, subject: str = "") -> str:
+    """`awak/us-<ref>`, or with a subject `awak/<ref>-<name>`. Kept on the job
+    from its first pick; never worked out again (a subject can change)."""
+    if not subject:
+        return f"awak/us-{ref}"
+    text = unicodedata.normalize("NFKD", subject).encode("ascii", "ignore").decode().lower()
+    name = ""
+    for word in re.findall(r"[a-z0-9]+", text):
+        if len(name) + len(word) + 1 > 40:
+            break
+        name = f"{name}-{word}" if name else word
+    return f"awak/{ref}-{name or 'story'}"
+
+
+def ref_of(branch: str) -> int:
+    m = BRANCH_RE.match(branch)
+    if m is None:
+        raise GitError(f"refusing branch {branch!r}")
+    return int(m.group(1) or m.group(2))
 
 
 def git_env(extra: dict[str, str] | None = None) -> dict[str, str]:
@@ -80,8 +104,9 @@ def _git(*args: str, git_dir: str | None = None, cwd: str | None = None, timeout
     if git_dir:
         cmd += ["--git-dir", git_dir]
     cmd += list(args)
+    # `replace`: a diff may hold bytes that are not UTF-8.
     p = subprocess.run(cmd, cwd=cwd, env=git_env(env_extra), capture_output=True, text=True,
-                       timeout=timeout)
+                       encoding="utf-8", errors="replace", timeout=timeout)
     if p.returncode != 0:
         raise GitError(f"git {' '.join(args[:2])} failed: {p.stderr.strip()[:500]}")
     return p.stdout.strip()
@@ -154,6 +179,13 @@ class Repo:
         except GitError:
             return False
 
+    def has_commit(self, sha: str) -> bool:
+        try:
+            _git("cat-file", "-e", f"{sha}^{{commit}}", git_dir=self.bare)
+            return True
+        except GitError:
+            return False
+
     def sha(self, branch: str) -> str:
         return _git("rev-parse", f"refs/heads/{branch}", git_dir=self.bare)
 
@@ -161,11 +193,10 @@ class Repo:
         """The story's folder, `<workspace>/<slug>/us-<ref>`: the story's repo and
         the project's other repos sit side by side in it. Per project, so two
         projects' US #1 never share a folder."""
-        if not BRANCH_RE.match(branch):
-            raise GitError(f"refusing branch {branch!r}")
+        ref = ref_of(branch)
         if not SLUG_RE.fullmatch(self.slug) or not REPO_NAME_RE.fullmatch(self.name):
             raise GitError(f"no workspace for repo {self.name!r} of project {self.slug!r}")
-        return Path(self.workspace) / self.slug / f"us-{branch.rsplit('-', 1)[1]}"
+        return Path(self.workspace) / self.slug / f"us-{ref}"
 
     def job_dir(self, branch: str) -> Path:
         return self.root(branch) / self.name
@@ -188,7 +219,7 @@ class Repo:
         # workspace knows where it came from or can push back.
         _git("remote", "remove", "origin", cwd=str(d))
         _git("config", "user.name", "Awak", cwd=str(d))
-        _git("config", "user.email", "awak@kemudi.local", cwd=str(d))
+        _git("config", "user.email", AWAK_EMAIL, cwd=str(d))
         exclude = d / ".git" / "info" / "exclude"
         exclude.parent.mkdir(parents=True, exist_ok=True)
         with exclude.open("a") as fh:
@@ -273,13 +304,107 @@ class Repo:
                    f"refs/heads/{self.default_branch}...refs/heads/{branch}", git_dir=self.bare)
         return [line for line in out.splitlines() if line]
 
-    def push_branch(self, branch: str) -> None:
-        """Push an `awak/us-<n>` branch; `--force` is only ever used for those."""
+    # What the pod guard rails read (pod_guard.py), from the bare repo only.
+    def merge_base(self, a: str, b: str) -> str:
+        return _git("merge-base", a, b, git_dir=self.bare)
+
+    def diff_stat(self, base: str, sha: str) -> tuple[str, str]:
+        """(`--name-status`, `--numstat`) of base..sha, NUL-separated, for
+        policy.parse_changes."""
+        return tuple(_git("diff", "-z", how, "-M", base, sha, git_dir=self.bare)
+                     for how in ("--name-status", "--numstat"))
+
+    def changed(self, a: str, b: str) -> set[str]:
+        """The paths that differ between two commits, a renamed file's both."""
+        out = _git("diff", "--name-only", "--no-renames", "-z", a, b, git_dir=self.bare)
+        return {p for p in out.split("\0") if p}
+
+    def file_at(self, rev: str, path: str) -> str | None:
+        try:
+            return _git("cat-file", "blob", f"{rev}:{path}", git_dir=self.bare)
+        except GitError:
+            return None
+
+    def blob(self, rev: str, path: str) -> str:
+        """The object id of a file, '' when it is not there: two versions are
+        the same when their ids are."""
+        try:
+            return _git("rev-parse", "--verify", "--quiet", f"{rev}:{path}", git_dir=self.bare)
+        except GitError:
+            return ""
+
+    def commits(self, base: str, sha: str) -> list[tuple[str, str]]:
+        """(sha, author email) of the branch's own commits, newest first (not
+        those that came in with the default branch)."""
+        out = _git("log", "--first-parent", "--format=%H %ae", f"{base}..{sha}",
+                   git_dir=self.bare)
+        return [tuple(line.split(" ", 1)) for line in out.splitlines() if " " in line]
+
+    def reset_branch(self, branch: str, sha: str) -> None:
+        ref_of(branch)
+        _git("update-ref", f"refs/heads/{branch}", sha, git_dir=self.bare)
+
+    def remote_branch(self, branch: str) -> str:
+        """The remote's tip of an Awak branch; '' when it is not there."""
+        ref_of(branch)
+        with self._remote_env() as env:
+            out = _git("ls-remote", self.remote, f"refs/heads/{branch}", git_dir=self.bare,
+                       env_extra=env)
+        return out.split()[0] if out else ""
+
+    def branches_of(self, ref: int) -> list[str]:
+        """The remote's `awak/<ref>-...` branches, without the `-gagal` copies
+        kept of failed work: a person may have made the card's branch, under
+        their own short name, to commit the acceptance test first."""
+        with self._remote_env() as env:
+            out = _git("ls-remote", self.remote, f"refs/heads/awak/{int(ref)}-*",
+                       git_dir=self.bare, env_extra=env)
+        names = [line.split("\t", 1)[1].removeprefix("refs/heads/")
+                 for line in out.splitlines() if "\t" in line]
+        return sorted(n for n in names
+                      if BRANCH_RE.match(n) and not re.search(r"-gagal(-\d+)?$", n))
+
+    def adopt(self, branch: str, pushed: str, sent: str = "") -> str:
+        """Before an attempt: commits a person added on top of what Awak pushed
+        (`pushed`; '' before its first push) become the branch's tip. Returns
+        the new tip, or '' when there is nothing new. History that does not
+        follow from `pushed` raises BranchMoved. `sent`: the commit this card
+        last tried to push; the push may have arrived without its answer."""
+        tip = self.remote_branch(branch)
+        if not tip or tip == pushed:
+            return ""
+        with self._remote_env() as env:
+            _git("fetch", "--no-tags", self.remote, f"+refs/heads/{branch}:refs/kemudi/remote",
+                 git_dir=self.bare, env_extra=env)
+        author = _git("log", "-1", "--format=%ae", tip, git_dir=self.bare)
+        if pushed and not self.is_ancestor(pushed, tip):
+            raise BranchMoved(f"branch {branch} was rewritten on the remote")
+        if not pushed and author == AWAK_EMAIL and tip != sent:
+            # Another project's, or an earlier database's: not this card's work.
+            raise BranchMoved(f"branch {branch} already exists and this card never pushed it")
+        _git("update-ref", f"refs/heads/{branch}", tip, git_dir=self.bare)
+        return tip
+
+    def push_branch(self, branch: str, known: str | None = None) -> None:
+        """Push an Awak branch. `known`: the tip Awak last saw there. A remote
+        tip that is neither that nor gone is a person's work: never
+        overwritten. The lease closes the moment between the look and the push."""
         if not BRANCH_RE.match(branch):
             raise GitError(f"refusing to push {branch!r}")
+        expected = self.remote_branch(branch)
+        if expected == self.sha(branch):
+            return  # an earlier push arrived, only its answer was lost
+        if known is not None and expected not in ("", known):
+            raise BranchMoved(f"branch {branch} has new commits on the remote")
+        ref = f"refs/heads/{branch}"
         with self._remote_env() as env:
-            _git("push", "--force", self.remote,
-                 f"refs/heads/{branch}:refs/heads/{branch}", git_dir=self.bare, env_extra=env)
+            try:
+                _git("push", f"--force-with-lease={ref}:{expected}", self.remote,
+                     f"{ref}:{ref}", git_dir=self.bare, env_extra=env)
+            except GitError as e:
+                if "stale info" in str(e) or "rejected" in str(e):
+                    raise BranchMoved(f"branch {branch} has new commits on the remote") from e
+                raise
 
     push_host = push_branch  # iteration 1 name
 

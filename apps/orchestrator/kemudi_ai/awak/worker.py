@@ -25,13 +25,14 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from ..config import Settings
 from ..store import AwakJob, AwakKey, AwakProject, AwakWorkerLease, record_event
-from . import checks, config_store, llm_conn, notes, runbook, secrets, skills, ssh, usage, vault
+from . import (checks, config_store, llm_conn, notes, pod_guard, policy, routes, runbook,
+               secrets, skills, ssh, usage, vault)
 from .config_store import QA_MODES, ProjectConfig, RepoConfig, RoleConfig
 from .crypto import SecretKeyMissing
 from .agent import Agent, AgentError
-from .gitops import GitError, Repo, _force_remove, branch_for
+from .gitops import BranchMoved, GitError, Repo, _force_remove, branch_for
 from .intake import TAG, story_areas
-from .merge import DONE_TAG, HUMAN_TAG, Merger, effective_mode, save_spec
+from .merge import DONE_TAG, HUMAN_TAG, MERGED_TAG, Merger, effective_mode, save_spec
 from .runbook import Runbook
 from .setup import SetupRunner
 from .prompts import (RoleScope, out_of_scope, prompt_version, render, render_role,
@@ -40,7 +41,7 @@ from .runner import Runner, RunnerError, RunnerRejected
 from .svc import Svc, SvcError, SvcRejected
 from .stories import (code_task, criteria, depends_on, parse_report, parse_review, qa_task,
                       review_task)
-from .taiga import Project, Taiga, TaigaError, tag_names
+from .taiga import HOOK_USERS, POD_MERGED, Project, Taiga, TaigaError, tag_names
 from .verdict import Verdict, evaluate, safe_screenshot
 
 log = logging.getLogger(__name__)
@@ -51,6 +52,26 @@ log = logging.getLogger(__name__)
 UNBLOCK_HINT = ("Setelah penyebabnya beres: tulis arahan di komentar, lalu pindahkan kartu ke "
                 "In progress (lanjut dari pekerjaan yang ada, dengan arahan Anda) atau ke Ready "
                 "(mulai ulang). Awak membuka blokirnya sendiri saat kartu dipindahkan.")
+
+
+def unblock_hint(project: Project) -> str:
+    if project.pod:
+        # The card already sits in Building: there is no column to move it to.
+        return ("Setelah penyebabnya beres: tulis arahan di komentar, lalu lepas tanda Terblokir "
+                "di kartu. Awak melanjutkan dari pekerjaan yang ada, dengan arahan Anda.")
+    return UNBLOCK_HINT
+
+
+def passed_tags(project: Project, story: dict) -> list[str]:
+    """The tags of a card that passed. On the pod board `agent-ready` goes: it is
+    the hand-over, and a merged or closed pull request also puts a card back
+    in Building. A person puts the tag back for the next slice or a fix."""
+    tags = set(tag_names(story)) | {DONE_TAG}
+    return sorted(tags - {TAG} if project.pod else tags)
+
+
+def is_hook(username: str | None) -> bool:
+    return (username or "").startswith(HOOK_USERS)
 
 
 def human_moved_after_block(history: list[dict], bots: set[str]) -> str:
@@ -70,7 +91,8 @@ def human_moved_after_block(history: list[dict], bots: set[str]) -> str:
         return ""
     for h in history[blocked_at + 1:]:
         user = (h.get("user") or {}).get("username")
-        if user and user not in bots and "status" in (h.get("values_diff") or {}):
+        if (user and user not in bots and not is_hook(user)
+                and "status" in (h.get("values_diff") or {})):
             return user
     return ""
 
@@ -164,6 +186,7 @@ class Worker:
         # for an unchanged story and a card gets one comment per wait.
         self._deps: dict[int, tuple[int, list[int]]] = {}
         self._wait_said: dict[int, tuple[int, ...]] = {}
+        self._pod_said: dict[int, str] = {}  # why a pod card may not start yet
         self.holder = f"{socket.gethostname()}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
 
     @property
@@ -261,6 +284,23 @@ class Worker:
                     shutil.rmtree(d, onerror=_force_remove)
             except OSError as e:
                 log.warning("awak: could not delete old workspace %s: %s", d, e)
+
+    def clear_workspace(self, slug: str) -> None:
+        """Before an agent runs for a project: the other projects' checkouts
+        and loose files go. A run can read everything under the workspace, and
+        what it reads goes to that run's model. An attempt and a setup step
+        make the checkouts they need again."""
+        root = Path(self.s.workspace_dir)
+        for entry in root.iterdir() if root.is_dir() else []:
+            if entry.name == slug and not entry.is_symlink():
+                continue
+            try:
+                if entry.is_symlink() or entry.is_file():
+                    entry.unlink()
+                elif entry.is_dir():
+                    shutil.rmtree(entry, onerror=_force_remove)
+            except OSError as e:
+                log.warning("awak: could not clear %s: %s", entry, e)
 
     def _compose_keep(self, db: Session) -> set[str]:
         """Compose projects a sweep leaves up: those of running jobs and merges
@@ -530,7 +570,10 @@ class Worker:
     # ---------------------------------------------------------------- picking
     def _pick(self, project: Project) -> tuple[int, dict] | None:
         candidates: list[tuple[str, dict]] = []
-        for status in ("ready", "in-progress", "ready-for-test"):
+        # On the pod board a person pulls the card into Building (WIP, appetite);
+        # Awak never takes one from Ready.
+        for status in (("in-progress",) if project.pod
+                       else ("ready", "in-progress", "ready-for-test")):
             if status not in project.statuses:
                 continue
             for st in self.taiga.stories(project.id, project.status(status), TAG):
@@ -544,6 +587,9 @@ class Worker:
             for status, st in candidates:
                 job = db.query(AwakJob).filter_by(
                     project_slug=project.slug, story_id=st["id"]).one_or_none()
+                if (project.pod and (job is None or job.state != "running")
+                        and not pod_guard.may_start(self, project, st)):
+                    continue
                 if status == "ready":
                     waits = self._waits_for(project, st)
                     if waits:
@@ -556,7 +602,16 @@ class Worker:
                     else:
                         self._reset(job, "", fresh=True)
                 elif job is None:
-                    continue  # in progress by a human, not ours
+                    if not project.pod:
+                        continue  # in progress by a human, not ours
+                    waits = self._waits_for(project, st)
+                    if waits:
+                        self._say_waiting(st, waits)
+                        continue
+                    job = AwakJob(project_slug=project.slug, story_id=st["id"],
+                                  story_ref=st["ref"],
+                                  branch=branch_for(st["ref"], st.get("subject") or "story"))
+                    db.add(job)
                 elif job.state == "running":
                     continue
                 elif job.state == "queued":
@@ -571,7 +626,9 @@ class Worker:
                     self._reset(job, self._human_feedback(st["id"]))
                 else:
                     continue
-                if status == "ready" or not job.merge_mode:
+                if project.pod:
+                    job.merge_mode = "manual"  # a person merges the pull request
+                elif status == "ready" or not job.merge_mode:
                     job.merge_mode = mode  # snapshot; the stricter of it and the current wins
                 job.state, job.updated_at = "running", now()
                 db.commit()
@@ -600,6 +657,11 @@ class Worker:
                 dep = self.taiga.story_by_ref(project.id, ref)
                 if dep is None:
                     continue
+                if project.pod:
+                    # Reviewed (closed) is weeks after the merge: the merge counts.
+                    if not self._merged(dep):
+                        waits.append(dep)
+                    continue
                 closed = dep.get("is_closed") or dep.get("status") == project.statuses.get("done")
                 if not closed or DONE_TAG in tag_names(dep):
                     waits.append(dep)
@@ -608,6 +670,18 @@ class Worker:
             log.warning("dependencies of story %s: %s", st["id"], e)
             self._deps.pop(st["id"], None)
             return [{"ref": 0}]  # unknown this round: do not start it
+
+    def _merged(self, dep: dict) -> bool:
+        """Whether a pod card's code is on the default branch: merged from
+        Kemudi, past the merge on the board, or its pull requests are settled
+        and one was merged (on the Git host nobody clears `awaiting-merge`)."""
+        tags = tag_names(dep)
+        if MERGED_TAG in tags and DONE_TAG not in tags:
+            return True
+        card = self.taiga.card(dep["id"])
+        states = [p.get("state") for p in card.get("pulls") or []]
+        return (card.get("stage") in POD_MERGED
+                or ("merged" in states and "open" not in states))
 
     def _say_waiting(self, st: dict, waits: list[dict]) -> None:
         """One comment on the card per set of stories it waits for."""
@@ -671,7 +745,7 @@ class Worker:
             history = sorted(history, key=lambda h: h["created_at"])
         for h in reversed(history):
             user = (h.get("user") or {}).get("username")
-            if user not in bot:
+            if user not in bot and not is_hook(user):
                 return h["comment"]
         return ""
 
@@ -679,12 +753,17 @@ class Worker:
     def _process(self, project: Project, job_id: int, story: dict) -> None:
         while True:
             job = self._job(job_id)
-            if job.attempts >= self.s.max_attempts:
-                self._give_up(project, job, story)
+            stop = pod_guard.stop_reason(self, job) if project.pod else ""
+            if stop or job.attempts >= self.s.max_attempts:
+                self._give_up(project, job, story, stop)
                 return
             try:
                 result = self._attempt(project, job, story)
             except (NeedsHuman, checks.Unsupported) as e:
+                self._block(project, story, job_id, f"Berhenti: {e}")
+                return
+            except routes.RouteRefused as e:
+                self._add_cost(job_id, e.cost_idr)
                 self._block(project, story, job_id, f"Berhenti: {e}")
                 return
             except usage.BudgetExceeded as e:
@@ -710,8 +789,7 @@ class Worker:
                     job = self._set(job_id, attempts=job.attempts + 1, feedback=feedback,
                                     feedback_kind="service", phase="")
                     self._move(story["id"], project.status("in-progress"))
-                    self._say(story["id"], job_id, f"Gagal: {e}{logs}\n\nKembali ke In "
-                              "progress; Awak akan memperbaiki.")
+                    self._say(story["id"], job_id, f"Gagal: {e}{logs}\n\n{_back(project)}")
                     continue
                 if not e.infra:
                     self._block(project, story, job_id, f"Berhenti: {e}{logs}")
@@ -754,11 +832,14 @@ class Worker:
         n = job.attempts + 1
         story = self._ours(story["id"], {"ready", "in-progress", "ready-for-test"}, project)
         route = self._route(job, story, project.slug)
-        repo, rc, role = route.repo, route.rc, route.role
+        repo, rc = route.repo, route.rc
         self.taiga.update_story(
             story["id"], version=story["version"],
             status=project.status("in-progress"),
-            assigned_to=self.taiga.me.get("id"),
+            # A pod card stays with its Product Developer.
+            **({} if project.pod else {"assigned_to": self.taiga.me.get("id")}),
+            **({"tags": sorted(set(tag_names(story)) - {HUMAN_TAG})}
+               if HUMAN_TAG in tag_names(story) else {}),
         )
         self._say(story["id"], job.id, f"Percobaan {n}/{self.s.max_attempts} dimulai.", n)
 
@@ -769,6 +850,7 @@ class Worker:
         resume = (job.phase in ("collect", "gates", "review", "qa") and workdir.exists()
                   and prepared is not None)
         report = ""
+        guard: pod_guard.Guard | None = None
         siblings: list[Path] | None = None
         unavailable: list[str] = []
         conflicts: list[str] = []  # paths the merge of the default branch left open
@@ -776,10 +858,29 @@ class Worker:
             base_sha = prepared["base"]
             main_sha = prepared.get("main") or base_sha
             self._event(job.id, "resumed", {"phase": job.phase})
+            report = (self._last_event(job.id, "code_run") or {}).get("report") or ""
         else:
             # prepare
             self._set(job.id, phase="prepare")
+            self.clear_workspace(project.slug)
             main_sha = repo.sync_default()
+            if project.pod and not job.last_sha:
+                found = repo.branches_of(job.story_ref)
+                if len(found) > 1:
+                    raise NeedsHuman("ada lebih dari satu branch untuk kartu ini: "
+                                     + ", ".join(f"`{b}`" for b in found) + "; sisakan satu.")
+                if found and found[0] != job.branch:
+                    job.branch = found[0]
+                    self._set(job.id, branch=job.branch)
+            try:
+                sent = (self._last_event(job.id, "push") or {}).get("sha") or ""
+                by_person = repo.adopt(job.branch, job.last_sha, sent)
+            except BranchMoved as e:
+                raise NeedsHuman(f"riwayat branch `{job.branch}` di remote diubah orang; Awak "
+                                 "tidak menimpanya. Samakan branch itu atau hapus.") from e
+            if by_person:
+                self._set(job.id, last_sha=by_person)  # the remote's tip as Awak knows it
+                self._event(job.id, "adopted", {"sha": by_person})
             base_sha = (repo.sha(job.branch) if repo.has_branch(job.branch)
                         else main_sha)
             reworked = repo.has_branch(job.branch)
@@ -801,6 +902,17 @@ class Worker:
         # code -> collect -> gates -> review, looping inside the attempt: a
         # failed check or a blocking review goes straight back to the coder
         # (with its last report) instead of costing an attempt and a card move.
+        if project.pod:
+            try:
+                guard = pod_guard.open_guard(self, project, story, repo, main_sha)
+            except policy.PolicyError as e:
+                raise NeedsHuman(f"aturan repo di branch `{repo.default_branch}` tidak terbaca "
+                                 f"({e}). Perbaiki berkas itu lebih dulu.") from e
+            route = pod_guard.with_conventions(route, guard)
+            if resume and job.phase == "collect":
+                # It stopped before the run's work was one commit: what the
+                # agent committed itself never goes to the Git host.
+                pod_guard.write_commit(self, job, route, story, workdir, guard)
         rounds = 1 + max(0, self.s.awak_fix_rounds)
         feedback, prev_sha = job.feedback, ""
         if conflicts:
@@ -813,16 +925,18 @@ class Worker:
                     siblings, unavailable = self._siblings(route, job)
                 report = self._code(job, route, story, workdir, n, feedback, siblings,
                                     unavailable, previous_report=report if r > 1 else "",
-                                    fix_round=r > 1)
+                                    fix_round=r > 1, guard=guard)
                 reason, _ = parse_report(report)
                 if reason:
                     # Outside the role's scope: a wider role of the same repo
                     # takes the story over in this attempt; without one a
                     # person decides, now, instead of two more attempts.
                     route = self._escalate(project, job, story, route, reason, n)
+                    if guard is not None:
+                        route = pod_guard.with_conventions(route, guard)
                     report = self._code(job, route, story, workdir, n, feedback, siblings,
                                         unavailable, previous_report=report, fix_round=True,
-                                        taken_over=reason)
+                                        taken_over=reason, guard=guard)
                     again, _ = parse_report(report)
                     if again:
                         repo.collect(job.branch)
@@ -845,7 +959,8 @@ class Worker:
                 sha = prev_sha
                 gates, qa_mode, qa_note = reviewed
                 break
-            sha, built = self._build(job, route, workdir, base_sha, report, prev_sha)
+            sha, built = self._build(job, route, story, workdir, base_sha, report, prev_sha,
+                                     guard)
             prev_sha, reviewed = sha, None
             if isinstance(built, Fail):
                 fail = built
@@ -853,10 +968,10 @@ class Worker:
                 gates, qa_mode, qa_note = built
                 reviewed = built
                 fail = self._review(job, route, story, workdir, sha, main_sha,
-                                    final=r == rounds)
+                                    final=r == rounds, guard=guard)
                 if fail is None:
                     break
-            if r == rounds:
+            if r == rounds or (guard is not None and pod_guard.stop_reason(self, job)):
                 return _with_report(fail, report)
             feedback = secrets.redact(fail.feedback, self.redact_values_for(project.slug))
             self._event(job.id, "fix_round", {"round": r + 1, "of": rounds})
@@ -867,16 +982,17 @@ class Worker:
         table = "\n".join(f"- {'✅' if g.get('ok') else '❌'} {g['name']}" for g in gates)
         if qa_mode != "browser":
             return self._done_without_qa(project, job, story, workdir, sha, route, n,
-                                         qa_mode, qa_note, gates)
+                                         qa_mode, qa_note, gates, guard, report)
         story = self._ours(story["id"], {"in-progress"}, project)
         self._move(story["id"], project.status("ready-for-test"), story["version"])
         self._say(story["id"], job.id,
                   f"Commit `{sha[:8]}` di branch `{job.branch}`. Pemeriksaan otomatis:\n"
-                  f"{table}\n\nMasuk Ready for test; QA berjalan.", n)
+                  f"{table}\n\n" + ("QA berjalan." if project.pod else
+                                    "Masuk Ready for test; QA berjalan."), n)
 
         # QA
         self._set(job.id, phase="qa")
-        verdict = self._qa(project, job, story, workdir, route)
+        verdict = self._qa(project, job, story, workdir, route, guard)
         story = self._ours(story["id"], {"ready-for-test"}, project)
         evidence = self._upload(project, story["id"], verdict, workdir, f"us{job.story_ref}-a{n}")
         if verdict.outcome == "pass":
@@ -888,18 +1004,20 @@ class Worker:
                             f"QA lulus, tetapi workspace tidak sama dengan commit `{sha[:8]}` "
                             "yang akan di-merge, jadi hasilnya tidak dipakai: "
                             + "; ".join(f"`{u}`" for u in unclean)
-                            + "\n\nKembali ke In progress; Awak akan memperbaiki.")
+                            + f"\n\n{_back(project)}")
             with self.sessions() as db:
                 current = config_store.load(db, project.slug).merge_mode
             mode = effective_mode(self._job(job.id).merge_mode, current)
             if mode != "manual" and not save_spec(self.s, job.id, workdir):
                 self._event(job.id, "qa_spec_missing", {})
-            tags = sorted(set(tag_names(story)) | {DONE_TAG})
+            tags = passed_tags(project, story)
             self.taiga.update_story(story["id"], version=story["version"],
                                     status=project.status("done"), tags=tags)
             self._set(job.id, state="passed", phase="", attempts=n)
             head = f"QA lulus untuk `{sha[:8]}`:\n{_table(verdict, evidence)}\n\n"
-            self._say(story["id"], job.id, head + _done_tail(mode, job.branch, repo), n)
+            self._say(story["id"], job.id, head + _done_tail(mode, job.branch, repo, project), n)
+            self._hand_over(project, job, story, guard, route, sha, report, gates,
+                            f"QA browser {len(verdict.criteria)} kriteria lulus")
             if mode == "auto":
                 Merger(self).merge(self._job(job.id), project, story, require_qa_rerun=True)
             return None
@@ -913,16 +1031,34 @@ class Worker:
             + _spec_block(workdir),
             f"QA gagal untuk `{sha[:8]}`:\n{_table(verdict, evidence)}\n\n"
             + (f"Yang terlihat di browser saat gagal:\n{seen}\n\n" if seen else "")
-            + "Kembali ke In progress; Awak akan memperbaiki.", kind="qa"), report)
+            + _back(project), kind="qa"), report)
+
+    def _hand_over(self, project: Project, job: AwakJob, story: dict,
+                   guard: "pod_guard.Guard | None", route: Route, sha: str, report: str,
+                   gates: list[dict], qa: str = "") -> None:
+        """A pod card's pull request text, as its own comment so it can be
+        copied whole."""
+        if guard is None:
+            return
+        _, learned = parse_report(report)
+        text = pod_guard.evidence(self, project, self._job(job.id), story, guard, route, sha,
+                                  report, gates, learned, qa)
+        self.taiga.comment(story["id"],
+                           secrets.redact(text, self.redact_values_for(project.slug)))
 
     def _code(self, job: AwakJob, route: Route, story: dict, workdir: Path, n: int,
               feedback: str, siblings: list[Path], unavailable: list[str], *,
               previous_report: str = "", fix_round: bool = False,
-              taken_over: str = "") -> str:
+              taken_over: str = "", guard: "pod_guard.Guard | None" = None) -> str:
         """One coding run; anything it left uncommitted is committed for it.
         Returns its report. The run gets the notes earlier runs left about
         the repo, and its own `NOTE:` lines are kept for the next one."""
         role = route.role
+        if guard is not None:
+            stop = (pod_guard.stop_reason(self, job)
+                    or pod_guard.over_budget(self, job.id, guard.card))
+            if stop:
+                raise NeedsHuman(stop)
         self._set(job.id, phase="code")
         with self.sessions() as db:
             known = notes.recent(db, route.config.slug, route.rc.id)
@@ -930,19 +1066,30 @@ class Worker:
                          story.get("description") or "", feedback,
                          siblings=[str(d) for d in siblings], unavailable=unavailable,
                          previous_report=previous_report, fix_round=fix_round,
-                         notes=known, taken_over=taken_over)
+                         notes=known, taken_over=taken_over,
+                         **({"brief": pod_guard.brief(guard), "rules": pod_guard.REPORT_RULES}
+                            if guard is not None else {}))
         kit = self._skill_set(job.id, role.skills, "code")
         self._pin_prompt_version(job.id, route, kit)
         system = render_role(role, route.config.repos, bool(kit.entries))
         self._check_budget(route.config.slug, job.id)
-        report, cost = self.agent.run("awak.code", role.model, system, task,
-                                      slug=route.config.slug, role_id=role.id,
-                                      profile=kit.profile, job_id=job.id)
+        began, report = self.clock(), None
+        try:
+            report, cost = self.agent.run("awak.code", role.model, system, task,
+                                          slug=route.config.slug, role_id=role.id,
+                                          profile=kit.profile, job_id=job.id, **_data(guard))
+        finally:
+            self._event(job.id, "code_run", {"seconds": round(self.clock() - began),
+                                             "ok": report is not None,
+                                             "report": (report or "")[-6000:]})
         self._add_cost(job.id, cost)
         self._set(job.id, phase="collect")
-        self._runner("commit", path=self._path(workdir),
-                     message=f"awak: uncommitted changes from attempt {n} "
-                             f"(US #{job.story_ref})")
+        if guard is not None:
+            pod_guard.write_commit(self, job, route, story, workdir, guard)
+        else:
+            self._runner("commit", path=self._path(workdir),
+                         message=f"awak: uncommitted changes from attempt {n} "
+                                 f"(US #{job.story_ref})")
         _, learned = parse_report(report)
         if learned:
             with self.sessions() as db:
@@ -975,8 +1122,9 @@ class Worker:
                   "yang sama.", n)
         return self._route(self._job(job.id), story, project.slug)
 
-    def _build(self, job: AwakJob, route: Route, workdir: Path, base_sha: str, report: str,
-               prev_sha: str) -> tuple[str, "Fail | tuple[list[dict], str, str]"]:
+    def _build(self, job: AwakJob, route: Route, story: dict, workdir: Path, base_sha: str,
+               report: str, prev_sha: str, guard: "pod_guard.Guard | None" = None
+               ) -> tuple[str, "Fail | tuple[list[dict], str, str]"]:
         """Collect, the scope and secret checks, push, and the gates. Returns
         the collected sha and a Fail, or (gates, qa mode, qa note).
         `prev_sha`: the tip after the round before (a fix round must add a
@@ -984,6 +1132,19 @@ class Worker:
         repo, rc, role = route.repo, route.rc, route.role
         self._set(job.id, phase="collect")
         sha = repo.collect(job.branch)
+        pushed = self._job(job.id).last_sha
+        if pushed and repo.has_commit(pushed) and not repo.is_ancestor(pushed, sha):
+            # A forced push would drop commits that are on the Git host
+            # already, a person's among them.
+            repo.reset_branch(job.branch, pushed)
+            raise NeedsHuman(f"Awak menulis ulang riwayat branch `{job.branch}`, jadi hasilnya "
+                             f"dibuang dan branch tetap di `{pushed[:8]}`.")
+        if guard is not None and pod_guard.not_ours(
+                repo, pushed or repo.merge_base(guard.main, sha), sha):
+            if pushed:
+                repo.reset_branch(job.branch, pushed)
+            raise NeedsHuman(f"ada commit di branch `{job.branch}` pada workspace yang bukan "
+                             "dibuat Kemudi; hasilnya tidak di-push.")
         if prev_sha:
             if sha == prev_sha:
                 return sha, Fail("You made no new commit in this fix round. Fix the problems "
@@ -1025,8 +1186,28 @@ class Worker:
                              + ", ".join(leaked) + ". Remove it.",
                              "Diff mengandung nilai mirip secret di "
                              + ", ".join(f"`{f}`" for f in leaked) + "; branch tidak di-push.")
-        repo.push_branch(job.branch)
+        broken = None
+        if guard is not None:
+            checked = pod_guard.check_diff(repo, sha, guard, story)
+            if checked.feedback:
+                broken = Fail(checked.feedback, checked.comment)
+                second = pod_guard.warned(self, job)
+                self._event(job.id, "policy", {"problem": checked.comment, "sha": sha})
+                if not checked.size_only:
+                    if second:
+                        raise NeedsHuman(checked.comment + " Branch tidak di-push.")
+                    return sha, broken
+        self._event(job.id, "push", {"sha": sha})
+        try:
+            repo.push_branch(job.branch, pushed)
+        except BranchMoved as e:
+            raise NeedsHuman(f"ada commit baru dari orang di branch `{job.branch}` selama Awak "
+                             "bekerja; Awak tidak menimpanya.") from e
         self._set(job.id, last_sha=sha)
+        if broken is not None:
+            if second:
+                raise NeedsHuman(f"{broken.comment} Pekerjaannya ada di branch `{job.branch}`.")
+            return sha, broken
 
         qa_mode, qa_note = self._qa_mode(route)
         gates: list[dict] = []
@@ -1049,7 +1230,8 @@ class Worker:
         return sha, (gates, qa_mode, qa_note)
 
     def _review(self, job: AwakJob, route: Route, story: dict, workdir: Path, sha: str,
-                main_sha: str, *, final: bool) -> Fail | None:
+                main_sha: str, *, final: bool,
+                guard: "pod_guard.Guard | None" = None) -> Fail | None:
         """A read-only review of the diff against the story by the coding
         role's model. Blocking findings are a Fail (a fix round); in the last
         round they are only recorded, and QA decides. The workspace is put
@@ -1065,11 +1247,12 @@ class Worker:
         task = review_task(str(workdir), job.story_ref, story["subject"],
                            story.get("description") or "", main_sha,
                            human_feedback=current.feedback if by_human else "",
-                           failure="" if by_human else current.feedback)
+                           failure="" if by_human else current.feedback,
+                           brief=pod_guard.brief(guard) if guard is not None else "")
         self._check_budget(route.config.slug, job.id)
         text, cost = self.agent.run("awak.review", role.model, system, task,
                                     slug=route.config.slug, role_id=role.id,
-                                    profile=kit.profile, job_id=job.id)
+                                    profile=kit.profile, job_id=job.id, **_data(guard))
         self._add_cost(job.id, cost)
         self._runner("discard", path=self._path(workdir), sha=sha)
         review = parse_review(text)
@@ -1081,12 +1264,14 @@ class Worker:
         return Fail("A reviewer read your change against the story and found these "
                     "problems. Fix them; if one is wrong, say why in your report:\n" + listed,
                     f"Review kode untuk `{sha[:8]}` menemukan masalah:\n{listed}")
+
     def _qa_mode(self, route: Route) -> tuple[str, str]:
         return qa_mode_for(route.config, route.rc, route.runbook, self.s.host_git)
 
     def _done_without_qa(self, project: Project, job: AwakJob, story: dict, workdir: Path,
                          sha: str, route: Route, n: int, qa_mode: str, note: str,
-                         gates: list[dict]) -> Fail | None:
+                         gates: list[dict], guard: "pod_guard.Guard | None" = None,
+                         report: str = "") -> Fail | None:
         """QA mode off or gates: Done + awaiting-merge, without browser QA. The
         clean check runs last, so Done is tied to the commit that gets merged."""
         unclean = self._unclean(workdir, sha, route.rc, route.runbook)
@@ -1095,7 +1280,7 @@ class Worker:
                         f"Pemeriksaan selesai, tetapi workspace tidak sama dengan commit "
                         f"`{sha[:8]}` yang akan di-merge, jadi hasilnya tidak dipakai: "
                         + "; ".join(f"`{u}`" for u in unclean)
-                        + "\n\nKembali ke In progress; Awak akan memperbaiki.")
+                        + f"\n\n{_back(project)}")
         story = self._ours(story["id"], {"in-progress"}, project)
         with self.sessions() as db:
             current = config_store.load(db, project.slug).merge_mode
@@ -1107,7 +1292,7 @@ class Worker:
             self._set(job.id, merge_mode="approve")
             self._event(job.id, "merge_mode", {"merge_mode": "approve",
                                                "reason": "done without browser QA"})
-        tags = sorted(set(tag_names(story)) | {DONE_TAG})
+        tags = passed_tags(project, story)
         self.taiga.update_story(story["id"], version=story["version"],
                                 status=project.status("done"), tags=tags)
         self._set(job.id, state="passed", phase="", attempts=n)
@@ -1132,12 +1317,13 @@ class Worker:
         text = (f"{head}\n\n" + (f"{note}\n\n" if note else "")
                 + f"Mode QA proyek: {label}. Diperiksa: " + ", ".join(checked) + ". "
                 + "Tidak diperiksa: " + "; ".join(skipped) + ".\n\n"
-                + _done_tail(mode, job.branch, route.repo))
+                + _done_tail(mode, job.branch, route.repo, project))
         self._say(story["id"], job.id, text, n)
+        self._hand_over(project, job, story, guard, route, sha, report, gates)
         return None
 
     def _qa(self, project: Project, job: AwakJob, story: dict, workdir: Path,
-            route: Route) -> Verdict:
+            route: Route, guard: "pod_guard.Guard | None" = None) -> Verdict:
         texts = criteria(story.get("description") or "")
         if not texts:
             raise NeedsHuman("story tidak punya kriteria penerimaan; tambahkan bagian "
@@ -1169,7 +1355,7 @@ class Worker:
             self._check_budget(route.config.slug, job.id)
             _, cost = self.agent.run("awak.qa", model, system, task, slug=route.config.slug,
                                      role_id=qa_role.id if qa_role else None,
-                                     profile=kit.profile, job_id=job.id)
+                                     profile=kit.profile, job_id=job.id, **_data(guard))
             self._add_cost(job.id, cost)
             if plan is not None:
                 self.qa_siblings(route.config, route.rc, route.runbook, job.branch)
@@ -1445,8 +1631,9 @@ class Worker:
             rb = runbook.load(db, project.slug)
         mode = effective_mode(job.merge_mode, cfg.merge_mode)
         merger = Merger(self)
-        if mode == "manual":
+        if project.pod or mode == "manual":
             merger.fail(job.id, job.story_id,
+                        "proyek pod di-merge lewat pull request di Git host." if project.pod else
                         "mode merge proyek sekarang manual; merge dibatalkan.")
             return
         # The QA re-run needs a spec, which only browser QA writes.
@@ -1501,6 +1688,12 @@ class Worker:
         with self.sessions() as db:
             if not config_store.is_enabled(db, project.slug):
                 raise Stop("Awak dimatikan untuk proyek ini.")
+        # Read the board again: a project put on the pod workflow during a run
+        # keeps its column ids, and the old map sends a finished card to the
+        # column setup has just renamed from Done to Reviewed.
+        fresh = self._project(project.slug)
+        project.statuses, project.status_names = fresh.statuses, fresh.status_names
+        project.pod, project.flow = fresh.pod, fresh.flow
         st = self.taiga.story(story_id)
         if TAG not in tag_names(st):
             raise Stop(f"tag `{TAG}` dihapus.")
@@ -1518,9 +1711,9 @@ class Worker:
             kw["version"] = version
         self.taiga.update_story(story_id, **kw)
 
-    def _give_up(self, project: Project, job: AwakJob, story: dict) -> None:
+    def _give_up(self, project: Project, job: AwakJob, story: dict, why: str = "") -> None:
         self._block(project, story, job.id,
-                    f"Gagal setelah {job.attempts} percobaan. Masalah terakhir:\n"
+                    f"{why or f'Gagal setelah {job.attempts} percobaan.'} Masalah terakhir:\n"
                     f"{job.feedback[-1500:]}")
 
     def _block(self, project: Project, story: dict, job_id: int, reason: str) -> None:
@@ -1528,9 +1721,11 @@ class Worker:
         tags = sorted(set(tag_names(st)) | {HUMAN_TAG})
         owner = st.get("owner")
         self.taiga.update_story(st["id"], version=st["version"], is_blocked=True,
-                                blocked_note=reason[:200], tags=tags, assigned_to=owner)
+                                blocked_note=reason[:200], tags=tags,
+                                **({} if project.pod else {"assigned_to": owner}))
         self._set(job_id, state="failed")  # keep phase: unblocking resumes
-        self._say(st["id"], job_id, f"Butuh bantuan manusia. {reason}\n\n{UNBLOCK_HINT}")
+        self._say(st["id"], job_id,
+                  f"Butuh bantuan manusia. {reason}\n\n{unblock_hint(project)}")
 
     def _job(self, job_id: int) -> AwakJob:
         with self.sessions() as db:
@@ -1719,8 +1914,27 @@ def _unclean_feedback(unclean: list[str]) -> str:
               "files (ignored ones included) in the workspace.")
 
 
-def _done_tail(mode: str, branch: str, repo: Repo) -> str:
+def _back(project: Project) -> str:
+    """The end of a comment about a failed attempt. A pod card never left its
+    column."""
+    return ("Awak akan memperbaiki." if project.pod else
+            "Kembali ke In progress; Awak akan memperbaiki.")
+
+
+def _data(guard: "pod_guard.Guard | None") -> dict:
+    """What the model proxy must know about a pod card's data."""
+    if guard is None:
+        return {}
+    return {"data_class": guard.card.reads, "permission": guard.card.permission}
+
+
+def _done_tail(mode: str, branch: str, repo: Repo, project: Project) -> str:
     """What happens next with a Done card, by merge mode."""
+    if project.pod:
+        return (f"Pindah ke {project.name('done')}. Berikutnya orang: buka pull request dari "
+                f"branch `{branch}`, tempel teks di komentar berikutnya, lalu minta pemeriksa "
+                "sesuai tier. Untuk tugas berikutnya tulis brief di komentar dan pasang lagi tag "
+                f"`{TAG}`.")
     if mode == "manual":
         return (f"Pindah ke Done dengan tag `{DONE_TAG}`: branch `{branch}` "
                 f"belum di-merge dan perlu direview manusia.")
