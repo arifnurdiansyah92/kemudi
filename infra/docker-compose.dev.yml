@@ -232,6 +232,12 @@ services:
       # proxy (/llm/v1, on kemudi-sandbox; egress through default) and adds the
       # key, a project's or agent's own (BYOK) or this one. The secret scanner
       # also looks for this value in Awak's diffs and comments.
+      # What each model host is (company | gateway | onprem), as JSON. Pod
+      # projects send data only to hosts listed for its class; an unlisted
+      # host sees public data only (docs/pod/panduan.md).
+      KEMUDI_LLM_ROUTES: "${KEMUDI_LLM_ROUTES:-}"
+      # Model prices per 1M tokens, as JSON, over the built-in table.
+      KEMUDI_LLM_PRICES: "${KEMUDI_LLM_PRICES:-}"
       KEMUDI_AI_BASE_URL: "${KEMUDI_AI_BASE_URL}"
       KEMUDI_AI_API_KEY: "${KEMUDI_AI_API_KEY}"
       # Shared token kemudi-awak sends to /llm/v1 (infra/awak/config.yaml).
@@ -417,7 +423,6 @@ services:
       - kemudi-front
       - kemudi-back
       - kemudi-events
-      - kemudi-orchestrator
 
 volumes:
   kemudi-static-data:

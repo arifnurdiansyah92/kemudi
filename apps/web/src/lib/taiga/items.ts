@@ -122,9 +122,14 @@ const LIST_PREFIXES = [
   'milestones',
 ]
 
+/** What the pod board and its sheet read about cards (lib/pod/queries.ts). */
+const POD_LISTS = ['cards', 'board', 'card', 'load', 'now']
+
 export function refreshLists(qc: QueryClient) {
   for (const prefix of LIST_PREFIXES)
     qc.invalidateQueries({ queryKey: [prefix] })
+  for (const part of POD_LISTS)
+    qc.invalidateQueries({ queryKey: ['pod', part] })
 }
 
 export function onFail(error: unknown) {
@@ -369,17 +374,23 @@ export function useCustomValues(kind: ItemKind, id: Id, enabled: boolean) {
   })
 }
 
+/**
+ * Saves some custom fields of an item. Taiga only takes the whole set and
+ * does not refuse an old one, so what somebody else filled in meanwhile would
+ * be lost: read it again right before writing and change only `patch`.
+ */
 export function useUpdateCustomValues(kind: ItemKind, id: Id) {
   const qc = useQueryClient()
   const key = ['custom-values', kind, id]
   return useMutation({
-    mutationFn: async (values: CustomAttributeValues['attributes_values']) => {
-      const current = qc.getQueryData<CustomAttributeValues>(key)
+    mutationFn: async (patch: CustomAttributeValues['attributes_values']) => {
+      const url = `/${KINDS[kind].endpoint}/custom-attributes-values/${id}`
+      const { data: now } = await api.get<CustomAttributeValues>(url)
       return (
-        await api.patch<CustomAttributeValues>(
-          `/${KINDS[kind].endpoint}/custom-attributes-values/${id}`,
-          { attributes_values: values, version: current?.version ?? 1 }
-        )
+        await api.patch<CustomAttributeValues>(url, {
+          attributes_values: { ...now.attributes_values, ...patch },
+          version: now.version,
+        })
       ).data
     },
     onSuccess: (data) => qc.setQueryData(key, data),

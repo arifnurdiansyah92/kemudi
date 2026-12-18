@@ -6,6 +6,72 @@ All notable changes to Kemudi are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **The pod workflow** (Project settings, *Pod workflow*), for teams that
+  replace sprints with bets: one business and one technical product developer
+  per pod, a fixed appetite per bet, and four gates. Guide (Indonesian) in
+  `docs/pod/panduan.md`.
+  - *Board.* Columns from Intake to Archived, one lane per pod plus Expedite,
+    and limits that count across every project of a cluster. Setup shows what
+    it will change before it changes it, can be repeated, and can be undone:
+    columns, cards and finish dates go back to what they were.
+    It needs no AI and keeps working when the Kemudi AI service is down.
+  - *Gates.* G0 to G3 open as forms, by a drag, the status menu or a button.
+    Each says what is missing, who decides, and writes the decision on the
+    card. A direction or an acceptance counts only from the client's own
+    signatories, in writing, and nothing goes live without the first.
+  - *The clock.* An appetite of 5, 10 or 20 working days runs while the pod
+    builds and stops while the client decides. When it is spent the bet goes
+    back to the delivery manager: reshape, split or stop.
+  - *Change requests.* A request labelled CR candidate is held, estimated in
+    days of work plus AI cost, decided, offered, and closed with a Word annex
+    that lists the evidence. The Contract page shows them all against the
+    contract's value.
+  - *Flow page.* What needs a decision today, which pod can pull, Monday's
+    list, open client questions, and a monthly scorecard of eight numbers with
+    targets, baselines and stop signals.
+  - *Commits and pull requests* move cards and leave review times:
+    `TG-123 #waiting-for-review`, for GitHub and GitLab.
+- **Guard rails for Awak on pod projects.** It starts only on a card whose
+  direction the client has signed, with a model cleared for the card's data,
+  never takes a person's commit out of a branch, follows the repository's
+  `.kemudi/policy.toml`, stops after three tries or 45 minutes, and leaves the
+  pull request text on the card. A person always merges.
+- **A repository kit** (`scripts/pod-repo-kit.py`): AGENTS.md, the change
+  policy with a CI check for GitHub and GitLab, and templates for pull
+  requests, specs, releases and UAT.
+- **Baseline numbers from the old way of working**
+  (`scripts/pod-baseline.py`): lead time, change failure rate, rework, review
+  wait and modules with a single contributor, from Taiga, Git and the Git
+  host.
+- `KEMUDI_LLM_ROUTES` says which model hosts may see which data on pod
+  projects; `KEMUDI_LLM_PRICES` is now passed to the container.
+
+### Changed
+
+- **GitHub deliveries without a valid signature are refused**, also when a
+  project has no secret yet. Projects whose webhook was set up without one
+  need to copy it from Project settings, Integrations.
+
+### Fixed
+
+- Awak no longer overwrites commits a person added to its branch, and its
+  merge refuses a branch that moved after QA. It also refuses to push when a
+  run rewrote the branch's history.
+- **An agent run sees one project.** Awak's workspace kept the checkouts of
+  every project it had worked on, and a run could read them all. The others
+  are now removed before each run and each setup.
+- Work that only moved or renamed files is committed. Git calls that "no
+  difference", so it was left out of the branch.
+- A push that arrived while its answer was lost no longer blocks the card as
+  if somebody else had pushed.
+- The board starts and runs when the Kemudi AI service is not there.
+- An article number in a contract stays with its own section, so clauses are
+  cited correctly.
+- The portfolio counts change requests per card, and only agreed ones.
+- Links to a card keep it open on projects without a backlog.
+
 ## [1.1.0] - 2026-11-21
 
 ### Added

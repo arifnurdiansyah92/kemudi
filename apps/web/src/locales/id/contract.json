@@ -1,7 +1,23 @@
 {
+  "changes": {
+    "empty": "Belum ada CR. Beri label Calon CR pada kartu permintaannya untuk memulai.",
+    "cr": "Change request",
+    "state": "Status",
+    "due": "Batas",
+    "value": "Nilai",
+    "agreed": "{{amount}} ditawarkan atau disepakati",
+    "free": "{{amount}} digratiskan",
+    "share": "{{share}} dari nilai kontrak",
+    "over": {
+      "agreed": "Lewat batas, PMO yang memutuskan.",
+      "free": "Banyak yang digratiskan, bahas di bet review."
+    },
+    "noValue": "Isi nilai kontrak di pengaturan alur kerja pod untuk melihat porsinya."
+  },
   "title": "Kontrak",
   "intro": "Kontrak adalah baseline untuk mengukur setiap permintaan. Kemudi AI hanya mengusulkan; keputusan ada di admin proyek.",
   "tabs": {
+    "changes": "CR",
     "contract": "Kontrak",
     "baseline": "Baseline",
     "backtest": "Backtest",
@@ -161,7 +177,7 @@
   },
   "labels": {
     "in_baseline": "Sesuai baseline",
-    "cr_candidate": "Kandidat CR",
+    "cr_candidate": "Calon CR",
     "needs_clarification": "Perlu klarifikasi"
   }
 }

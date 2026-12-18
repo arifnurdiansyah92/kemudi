@@ -12,7 +12,8 @@ Every answered call is accounted (kemudi_ai/awak/usage.py): the provider's
 usage, streamed answers included (the proxy asks for it with
 `stream_options.include_usage`), and its cost. A project over its token
 budget (or a story over its cap) gets 402 instead of a model call (not 429:
-OpenAI clients retry that).
+OpenAI clients retry that). A pod card's data class that this connection may
+not see gets 403 (kemudi_ai/awak/routes.py).
 """
 
 import hmac
@@ -27,7 +28,7 @@ from starlette.background import BackgroundTask
 
 from ..config import Settings, get_settings
 from ..deps import get_sessions
-from . import llm_conn, usage
+from . import llm_conn, routes, usage
 from .crypto import SecretKeyMissing
 
 log = logging.getLogger(__name__)
@@ -147,6 +148,15 @@ async def chat_completions(
                                     row.fallback_model)
         except SecretKeyMissing:
             return _error(503, "the stored model key does not decrypt (KEMUDI_SECRET_KEY)")
+        if row.data_class is not None:
+            # Every call, not only before the run: the connection is resolved
+            # per call, and an admin may change it meanwhile.
+            refused = routes.refusal(settings, conn, row.data_class, bool(row.data_permission))
+            if refused:
+                row.route_stop = refused
+                db.commit()
+                return JSONResponse({"error": {"message": refused, "type": "kemudi_route",
+                                               "code": "data_class"}}, status_code=403)
     if not conn.base_url:
         return _error(503, "no model connection: set one in Project settings -> Agent, "
                            "or KEMUDI_AI_BASE_URL on the server")

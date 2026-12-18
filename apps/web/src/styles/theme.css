@@ -35,6 +35,11 @@
   --chart-3: oklch(0.62 0.12 75);
   --chart-4: oklch(0.6 0.08 300);
   --chart-5: oklch(0.56 0.2 27);
+  /* Where a bet's days went (features/flow): work, review, client. Validated
+     for colour-blind separation on the card, in both themes. */
+  --flow-build: oklch(0.44 0.1 252);
+  --flow-review: oklch(0.56 0.11 185);
+  --flow-client: oklch(0.6 0.11 315);
 
   --sidebar: oklch(0.22 0.045 255);
   --sidebar-foreground: oklch(0.86 0.02 250);
@@ -68,6 +73,9 @@
   --ring: oklch(0.76 0.12 78);
   --success: oklch(0.7 0.1 185);
   --success-foreground: oklch(0.18 0.03 200);
+  --flow-build: oklch(0.5 0.12 252);
+  --flow-review: oklch(0.6 0.11 185);
+  --flow-client: oklch(0.66 0.11 315);
   --warning: oklch(0.74 0.15 52);
   --warning-foreground: oklch(0.2 0.04 50);
   --brass: oklch(0.78 0.12 78);
@@ -110,6 +118,9 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-flow-build: var(--flow-build);
+  --color-flow-review: var(--flow-review);
+  --color-flow-client: var(--flow-client);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);

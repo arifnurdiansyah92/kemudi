@@ -272,6 +272,7 @@ export interface Item {
   // Kind-specific fields, present only on some kinds.
   milestone?: Id | null
   milestone_name?: string | null
+  swimlane?: Id | null
   user_story?: Id | null
   user_story_extra_info?: { id: Id; ref: number; subject: string } | null
   points?: Record<string, Id>

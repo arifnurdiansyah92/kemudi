@@ -84,8 +84,13 @@ def collect(db: Session, now: datetime | None = None) -> dict[str, Any]:
             c["approved_at"] = v.approved_at
             c["value_idr"] = _item_value(v.items)
 
-    # CR checks: the PM's corrected label wins over the AI's.
-    eff = func.coalesce(CrCheck.corrected_label, CrCheck.label)
+    # Contract checks, one per card (its newest): the PM's corrected label wins
+    # over the AI's, and "disagree" without one leaves the card undecided.
+    newest = (db.query(func.max(CrCheck.id))
+              .group_by(CrCheck.project_slug, CrCheck.ticket_kind, CrCheck.ticket_ref))
+    eff = case((CrCheck.corrected_label.is_not(None), CrCheck.corrected_label),
+               (CrCheck.verdict == "disagree", "needs_clarification"),
+               else_=CrCheck.label)
     unreviewed = CrCheck.verdict.is_(None)
     agreed_cr = (CrCheck.verdict.is_not(None)) & (eff == "cr_candidate")
     for (slug, total, inb, crc, clar, unrev, unrev_cr, agr, agr_val, last) in (
@@ -100,7 +105,7 @@ def collect(db: Session, now: datetime | None = None) -> dict[str, Any]:
             func.sum(case((agreed_cr, 1), else_=0)),
             func.sum(case((agreed_cr, CrCheck.price_idr), else_=0)),
             func.max(CrCheck.checked_at),
-        ).group_by(CrCheck.project_slug).all()
+        ).filter(CrCheck.id.in_(newest)).group_by(CrCheck.project_slug).all()
     ):
         row(slug)["cr"].update(
             total=total, in_baseline=int(inb or 0), cr_candidate=int(crc or 0),

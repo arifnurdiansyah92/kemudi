@@ -51,7 +51,7 @@ const queryClient = new QueryClient({
     },
   },
   queryCache: new QueryCache({
-    onError: (error) => {
+    onError: (error, query) => {
       if (error instanceof AxiosError) {
         if (error.response?.status === 401) {
           // The client already tried a token refresh; the session is over.
@@ -60,7 +60,10 @@ const queryClient = new QueryClient({
           const redirect = `${router.history.location.href}`
           router.navigate({ to: '/sign-in', search: { redirect } })
         }
-        if (error.response?.status === 500) {
+        // The pod workflow's own services: the page says what is missing and
+        // goes on without them.
+        const optional = query.queryKey[0] === 'pod'
+        if (error.response?.status === 500 && !optional) {
           toast.error(i18n.t('errors.server'))
           // Only navigate to error page in production to avoid disrupting HMR in development
           if (import.meta.env.PROD) {

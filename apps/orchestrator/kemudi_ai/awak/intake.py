@@ -171,6 +171,7 @@ def earlier(depends_on: list[int], position: int) -> list[int]:
 
 
 HELD_REASON = "ditahan oleh PM saat intake"
+POD_REASON = "di board pod, kartu melewati G0 dan G1 dulu"
 
 
 def create_stories(taiga: Taiga, project_slug: str, drafts: list[StoryDraft],
@@ -180,7 +181,8 @@ def create_stories(taiga: Taiga, project_slug: str, drafts: list[StoryDraft],
     and the PM did not hold it back (indexes in `hold`). Every story gets its
     area tag."""
     project = taiga.project(project_slug)
-    ready, new = project.status("ready"), project.status("new")
+    # The pod board: Intake only, whatever the criteria (a model wrote them).
+    ready, new = (None if project.pod else project.status("ready")), project.status("new")
     created = []
     for i, d in enumerate(drafts):
         refs = [created[n - 1]["ref"] for n in earlier(d.depends_on, i + 1)]
@@ -190,6 +192,8 @@ def create_stories(taiga: Taiga, project_slug: str, drafts: list[StoryDraft],
         ok, why = d.auto_ready(enabled_areas)
         if ok and i in hold:
             ok, why = False, HELD_REASON
+        if project.pod:
+            ok, why = False, POD_REASON
         story = taiga.create_story(
             project.id,
             subject=d.subject,
@@ -197,7 +201,7 @@ def create_stories(taiga: Taiga, project_slug: str, drafts: list[StoryDraft],
             status=ready if ok else new,
             tags=([TAG] if ok else []) + [area_tag(d.area)],
         )
-        if not ok:
+        if not ok and not project.pod:
             taiga.comment(
                 story["id"],
                 f"Awak: story ini tidak langsung dikerjakan karena {why}. "

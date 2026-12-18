@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     hermes_api_key: str = ""
     ai_model: str = "deepseek-flash"
     ai_db_url: str = "sqlite:///data/kemudi-ai.db"
+    # Files behind a client's decision (pods/evidence.py). Empty: a folder
+    # `evidence` beside the SQLite file, so one volume holds both.
+    evidence_dir: str = ""
     taiga_api_url: str = "http://localhost:9100/api/v1"
     # Rough cost estimate for the audit log; 0 means "not tracked".
     token_price_idr_per_1k: float = 0.0
@@ -93,6 +96,10 @@ class Settings(BaseSettings):
     llm_proxy_token: str = ""
     # Upstream read timeout of the proxy (what kemudi-llm-proxy used).
     llm_proxy_timeout_s: float = 600.0
+    # What each model host is, for projects on the pod workflow, as JSON:
+    # {"<host>": "company" | "gateway" | "onprem"} (kemudi_ai/awak/routes.py).
+    # A host that is not listed may see public data only.
+    llm_routes: str = ""
 
     # --- Awak usage and budget (kemudi_ai/awak/usage.py)
     # Model prices per 1M tokens, JSON, merged over the built-in table:

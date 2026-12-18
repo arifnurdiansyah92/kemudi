@@ -1,0 +1,683 @@
+{
+  "copied": "Tersalin",
+  "errors": {
+    "ai_route": "Koneksi model di server ini belum dinyatakan boleh memproses data proyek ini. Admin server mengaturnya lewat KEMUDI_LLM_ROUTES. Langkah ini tetap bisa dikerjakan sendiri.",
+    "down": "Kemudi AI tidak menjawab. Papan tetap jalan; gate dan jawaban klien bisa dicatat setelah layanan kembali.",
+    "moved": "Kartu ini sudah dipindahkan orang lain. Muat ulang papan.",
+    "busy": "Perubahan orang lain di proyek ini masih disimpan. Coba lagi sebentar.",
+    "released": "Kartu ini sudah live.",
+    "before_restart": "Tanggal itu sebelum bet disusun ulang atau kembali dari Live, jadi tidak dihitung untuk bet yang sekarang.",
+    "snapshot_projects": "Angka ini memuat kartu dari proyek yang tidak bisa Anda buka.",
+    "movedTo": "#{{ref}} sekarang di {{stage}}.",
+    "role": "Keputusan ini milik orang lain di pod.",
+    "future": "Tanggal itu di masa depan.",
+    "outcome": "Keputusan itu tidak cocok dengan posisi bet sekarang.",
+    "not_a_bet": "Expedite dan perubahan kecil tidak punya gate.",
+    "gate_order": "Gate sebelumnya belum dicatat.",
+    "already": "Gate ini sudah lulus.",
+    "stage": "Kartu tidak di kolom yang tepat untuk ini.",
+    "missing": "Masih ada syarat gate yang belum lengkap.",
+    "open_reason": "Tulis alasan lanjut tanpa butir yang belum lengkap.",
+    "notes": "Tulis alasannya.",
+    "pod": "Pilih pod.",
+    "split": "Beri nama bet baru untuk sisanya.",
+    "stand_in": "Tulis siapa pengganti Tech Anchor.",
+    "evidence": "Tambahkan tautan atau berkas buktinya.",
+    "count": "Test yang lulus lebih banyak dari jumlahnya.",
+    "no_dm": "Cluster ini belum punya Delivery Manager.",
+    "clause": "Isi pasal kontraknya. Untuk calon CR: pasal terdekat yang tidak mencakupnya.",
+    "clause_ours": "Itu nomor buatan Kemudi. Pakai nomor di kontrak, misalnya Pasal 4.2.",
+    "no_contract": "Hanya proyek internal dan pekerjaan Intangible yang tanpa kontrak.",
+    "after_signoff": "Permintaan ini muncul setelah klien menyetujui arah bet-nya. Sebut acceptance test yang gagal, atau pasal yang mencakupnya.",
+    "asked_already": "Pertanyaan ini masih di klien.",
+    "answered": "Pertanyaan ini sudah dijawab. Tanyakan lagi bila berubah.",
+    "package": "Tautkan bahan yang dikirim ke klien.",
+    "signer": "Siapa yang menjawab?",
+    "method": "Persetujuan lisan tidak dicatat sebagai persetujuan. Minta tertulis, lalu catat balasannya.",
+    "proof": "Bukti itu belum cukup untuk keputusan ini.",
+    "our_side": "Yang tanda tangan klien, bukan kita.",
+    "not_listed": "Orang ini tidak ada di daftar penanda tangan klien.",
+    "counts": "Berapa butir yang lulus dan gagal? UAT tanpa skrip tidak dihitung.",
+    "not_clean": "Bila ada butir gagal atau belum diputuskan, jawabannya disetujui dengan catatan, atau ditolak.",
+    "before_asked": "Jawabannya lebih lama dari pertanyaannya.",
+    "number": "Isi nomor adendumnya.",
+    "link": "Itu bukan tautan.",
+    "source": "Permintaan masuk lewat mana?",
+    "requested_by": "Siapa yang meminta?",
+    "quote": "Tempel permintaan persis seperti ditulis klien.",
+    "due_date": "Permintaan Fixed date perlu tanggalnya.",
+    "cr_offered": "Klien sudah menerima penawaran CR ini. Tarik dulu penawarannya.",
+    "no_change": "Kartu ini tidak punya change request.",
+    "state": "Change request ini sudah di langkah lain.",
+    "zero": "Tidak ada hari untuk review atau UAT: jelaskan di catatan.",
+    "step": "Hitung per seperempat hari.",
+    "am_first": "AM belum menjawab. Setelah 2 hari kerja Anda memutuskan tanpa AM.",
+    "pmo": "Dengan CR ini nilai kontrak berubah lebih dari 10%. Sebut keputusan PMO-nya.",
+    "government": "Untuk kontrak pemerintah, pekerjaan dimulai setelah adendum ditandatangani.",
+    "ai_permission": "Klien belum memberi izin tertulis agar dokumennya dibaca AI. Kerjakan langkah ini sendiri, atau catat izinnya di pengaturan alur kerja pod.",
+    "twice": "Nama yang sama ada dua kali di daftar.",
+    "pulse": "Pulse adalah rata-rata dari 1 sampai 5.",
+    "of": "Dari berapa?",
+    "lane": "Pilih pod: kartu perlu lane pod sebelum disusun atau dibangun."
+  },
+  "signal": {
+    "incident": "Insiden terbuka",
+    "appetite_spent": "Appetite habis, kembali ke G0",
+    "blocked": "Terblokir",
+    "blockedDays_other": "Terblokir {{count}} hari kerja",
+    "signoff": {
+      "missing": "Belum ada sign-off G1 dari klien",
+      "open": "Sign-off G1 belum dijawab klien",
+      "notes_open": "Catatan klien di sign-off G1 belum selesai",
+      "rejected": "Sign-off G1 ditolak klien"
+    },
+    "client_late": "Klien terlambat: hari ke-{{day}} dari {{sla}}",
+    "client_due": "Klien: batas jawaban hari ini, kabari AM",
+    "client_remind": "Klien: hari ke-{{day}} dari {{sla}}, kirim pengingat",
+    "review_waiting": "Review menunggu {{hours}} jam kerja",
+    "gate_unrecorded": "{{gate}} belum dicatat",
+    "past_half": "Lewat separuh, test lulus {{passed}} dari {{total}}",
+    "past_half_uncounted": "Lewat separuh, test belum dihitung",
+    "last_day": "Hari terakhir appetite",
+    "ask_unrecorded": "Di klien, tetapi pertanyaannya belum dicatat",
+    "g3_due": "Waktunya G3",
+    "age": "Hari ke-{{days}} di {{stage}}, batas {{limit}}",
+    "label_missing": "Belum ada label kontrak"
+  },
+  "clock": {
+    "label": "Appetite terpakai",
+    "running": "hari ke-{{used}} dari {{total}}",
+    "paused": "berhenti di hari ke-{{used}} dari {{total}}",
+    "ended": "terpakai {{used}} dari {{total}} hari",
+    "noSize": "hari ke-{{used}}",
+    "ends_on": "berakhir {{date}}",
+    "ended_on": "berakhir {{date}}"
+  },
+  "card": {
+    "small": "Perubahan kecil",
+    "tier": "Tier {{tier}}",
+    "fixed": "tenggat {{date}}",
+    "more_other": "+{{count}} sinyal lain"
+  },
+  "dataClass": {
+    "personal": "data pribadi",
+    "confidential": "rahasia klien"
+  },
+  "label": {
+    "title": "Label kontrak",
+    "in_baseline": "Sesuai baseline",
+    "cr_candidate": "Calon CR",
+    "needs_clarification": "Perlu klarifikasi",
+    "no_contract": "Tanpa kontrak",
+    "hint": {
+      "in_baseline": "Ada pasal kontrak yang mencakupnya.",
+      "cr_candidate": "Tidak ada pasal yang mencakupnya. Kartu ditahan sampai klien setuju secara tertulis.",
+      "needs_clarification": "Bila ragu antara dua label. Dibahas hari Senin, tetapi belum ditarik.",
+      "no_contract": "Produk sendiri atau pekerjaan internal kita."
+    },
+    "clause": "Pasal",
+    "clauseHint": "Sesuai penomoran di kontrak, misalnya Pasal 4.2.",
+    "clauseHintCr": "Pasal terdekat yang tidak mencakupnya.",
+    "afterSignoff": "Permintaan ini muncul setelah klien menyetujui arah bet-nya. Untuk menyebutnya sesuai baseline, tulis acceptance test yang gagal atau pasal yang mencakupnya.",
+    "reason": "Alasan (untuk tim)",
+    "reasonHint": "Hanya dibaca tim.",
+    "clientReason": "Alasan untuk klien",
+    "clientReasonHint": "Masuk ke lampiran adendum.",
+    "save": "Simpan label",
+    "by": "{{name}}, {{date}}"
+  },
+  "check": {
+    "standIn": "Siapa yang menggantikan Tech Anchor, dan hasilnya",
+    "needsEvidence": "Isi dulu tautan atau keterangan buktinya.",
+    "optional": "boleh menyusul dengan alasan",
+    "evidenceFor": "Bukti: {{item}}"
+  },
+  "evidence": {
+    "spec": "Tautan ke docs/spec/…",
+    "tests": "Tautan ke tests/acceptance/…",
+    "design_note": "Tautan ke catatan desain atau ADR",
+    "test_plan": "Tautan, atau apa yang diuji dan caranya",
+    "ci": "Tautan ke CI yang hijau",
+    "review": "Pull request dan pemeriksanya",
+    "rollback": "Tautan ke rollback plan dan hasil ujinya",
+    "release_notes": "Tautan ke catatan rilis",
+    "client_evidence": "Email, kutipan, atau angka dari klien",
+    "data_permission": "Tautan ke izin tertulis klien"
+  },
+  "item": {
+    "problem": "Masalah",
+    "outcome": "Metrik hasil dan target",
+    "outcome_from": "Angka metrik hari ini",
+    "label": "Label kontrak",
+    "service_class": "Class of service",
+    "risk_tier": "Risk tier",
+    "appetite": "Appetite",
+    "out_of_scope": "Di luar scope",
+    "rabbit_holes": "Rabbit holes",
+    "data_class": "Kelas data",
+    "data_permission": "Izin klien untuk datanya",
+    "spec": "Spec",
+    "tests": "Acceptance test tulisan manusia",
+    "design_note": "Catatan desain",
+    "test_plan": "Rencana test",
+    "anchor_read": "Sudah dibaca Tech Anchor, tidak ada keberatan",
+    "ci": "CI hijau: test, lint, SAST, dependency, secret",
+    "review": "Review sesuai risk tier",
+    "signoff": "Sign-off G1 dari klien",
+    "uat": "UAT ditandatangani klien",
+    "rollback": "Rollback sudah dicoba di staging",
+    "release_notes": "Catatan rilis",
+    "agents_md": "AGENTS.md diperbarui",
+    "result": "Hasil dibanding target",
+    "client_evidence": "Bukti dari klien",
+    "lesson": "Satu perubahan tertulis",
+    "incidents": "Insiden dan rework dicatat",
+    "cost": "Biaya AI dan waktu dicatat"
+  },
+  "why": {
+    "missing": "belum ada",
+    "needs_clarification": "perlu klarifikasi",
+    "cr_waiting": "CR belum disetujui",
+    "open": "masih di klien",
+    "notes_open": "catatannya belum selesai",
+    "rejected": "ditolak",
+    "anchor": "Tier 3: perlu review Tech Anchor"
+  },
+  "role": {
+    "delivery_manager": "Delivery Manager",
+    "pd_business": "PD Business",
+    "pd_technical": "PD Technical",
+    "tech_anchor": "Tech Anchor",
+    "account_manager": "Account Manager",
+    "apprentice": "Apprentice"
+  },
+  "gate": {
+    "decision": "Keputusan",
+    "pod": "Pod",
+    "splitAppetite": "Appetite untuk menyelesaikan bagian ini",
+    "splitName": "Bet baru untuk sisanya",
+    "splitHint": "Mulai dari Intake dan melewati G0 serta G1 lagi.",
+    "record": "Catat {{gate}}",
+    "saved": "{{gate}} dicatat: {{outcome}}",
+    "date": "Diputuskan tanggal",
+    "notesOptional": "Catatan (opsional)",
+    "reason": "Alasan",
+    "notesHint": "Paling banyak tiga baris. Disimpan di kartu.",
+    "openReason": "Kenapa lanjut tanpa: {{items}}?",
+    "missing": "Belum lengkap: {{items}}",
+    "onBehalf": "Dicatat untuk {{name}}. Kartu menyebut kalian berdua.",
+    "decidedByPerson": "{{name}} ({{role}}) yang memutuskan gate ini.",
+    "decidedByRole": "{{role}} yang memutuskan gate ini. Peran itu belum diisi.",
+    "g0": {
+      "name": "G0 Bet",
+      "question": "Layak dikerjakan sekarang?"
+    },
+    "g1": {
+      "name": "G1 Direction lock",
+      "question": "Hal yang benar yang kita bangun?",
+      "sendNow": "G1 sudah dicatat. Kartu pindah ke Ready setelah klien menandatangani. Kirim spec dan test-nya:",
+      "recipient": "Penanda tangan dari klien",
+      "recipientHint_other": "Jawabannya ditunggu dalam {{count}} hari kerja."
+    },
+    "g2": {
+      "name": "G2 Go-live proof",
+      "question": "Aman dan diterima?",
+      "released": "Sudah live",
+      "releasedHint": "Bila belum, catat rilisnya di hari H. Jam appetite tetap berhenti di G2."
+    },
+    "g3": {
+      "name": "G3 Outcome review",
+      "question": "Berhasil, dan apa pelajarannya?",
+      "result": "Hasil",
+      "resultHint": "{{outcome}}, target {{to}}",
+      "lesson": "Satu perubahan tertulis",
+      "lessonHint": "Skill, AGENTS.md, template, atau \"tidak ada\".",
+      "incidents": "Insiden sejak rilis",
+      "aiSpend": "Biaya AI (Rp)",
+      "failed": "Rilis ini perlu perbaikan atau rollback"
+    }
+  },
+  "outcome": {
+    "pass": "Lulus",
+    "postpone": "Tunda satu minggu",
+    "reject": "Tolak",
+    "reshape": "Susun ulang",
+    "split": "Pecah",
+    "stop": "Hentikan",
+    "return": "Kembali dengan catatan",
+    "reached": "Tercapai",
+    "partly": "Sebagian",
+    "missed": "Tidak tercapai",
+    "hint": {
+      "g0": {
+        "pass": "Pindah ke Shaping di lane pod.",
+        "postpone": "Tetap di Intake sampai bet review Senin depan.",
+        "reject": "Masuk Archived. Kabari klien alasannya.",
+        "reshape": "Kembali ke Shaping dengan appetite baru; G1 diulang.",
+        "split": "Yang selesai jalan terus; sisanya menjadi bet baru.",
+        "stop": "Masuk Archived. Catat apa yang tertinggal di branch."
+      },
+      "g1": {
+        "pass": "Mengunci arah. Berikutnya klien menandatangani.",
+        "return": "Tetap di Shaping; Tech Anchor membacanya lagi."
+      },
+      "g2": {
+        "pass": "Menghentikan jam appetite.",
+        "return": "Kembali ke Building; CI dan review dibuktikan lagi."
+      },
+      "g3": {
+        "reached": "Pindah ke Reviewed.",
+        "partly": "Pindah ke Reviewed.",
+        "missed": "Pindah ke Reviewed. Bila sebabnya kontrak atau scope, bawa ke AM."
+      }
+    }
+  },
+  "field": {
+    "problem": "Masalah",
+    "outcome": "Metrik hasil",
+    "outcome_from": "Awal",
+    "outcome_to": "Target",
+    "outcome_source": "Diukur lewat",
+    "out_of_scope": "Di luar scope",
+    "rabbit_holes": "Rabbit holes",
+    "appetite": "Appetite",
+    "service_class": "Class of service",
+    "risk_tier": "Risk tier",
+    "data_class": "Kelas data",
+    "ai_budget": "Anggaran AI (Rp)",
+    "hint": {
+      "problem": "Dengan kata-kata klien. Belum solusinya.",
+      "outcome": "Apa yang berubah bagi klien, misalnya waktu membuat rekap.",
+      "outcome_from": "Angka hari ini, misalnya 3 hari.",
+      "outcome_to": "Angka yang dituju, misalnya 1 hari.",
+      "out_of_scope": "Yang tidak dikerjakan di bet ini.",
+      "rabbit_holes": "Hal yang belum jelas dan bisa menghabiskan appetite."
+    }
+  },
+  "option": {
+    "appetite": {
+      "S": "S, 1 minggu",
+      "M": "M, 2 minggu",
+      "L": "L, 4 minggu"
+    },
+    "service_class": {
+      "Standard": "Standard",
+      "Fixed date": "Fixed date",
+      "Expedite": "Expedite",
+      "Intangible": "Intangible"
+    },
+    "risk_tier": {
+      "1": "Tier 1",
+      "2": "Tier 2",
+      "3": "Tier 3"
+    },
+    "data_class": {
+      "Public": "Publik",
+      "Internal": "Internal",
+      "Personal data": "Data pribadi",
+      "Client-confidential": "Rahasia klien"
+    },
+    "source": {
+      "WhatsApp": "WhatsApp",
+      "Email": "Email",
+      "Meeting": "Rapat",
+      "Phone": "Telepon",
+      "Other": "Lainnya"
+    },
+    "hint": {
+      "appetite": {
+        "S": "5 hari kerja di Building dan review.",
+        "M": "10 hari kerja di Building dan review.",
+        "L": "20 hari kerja. Lebih besar dari ini: pecah dulu."
+      },
+      "service_class": {
+        "Standard": "Ditarik sesuai urutan bet review Senin.",
+        "Fixed date": "Milestone kontrak, BAST, atau demo tender. Tetap dihitung dalam WIP.",
+        "Expedite": "Insiden produksi di klien. Satu per cluster.",
+        "Intangible": "Skills, AGENTS.md, tech debt. Punya kuota sendiri."
+      },
+      "risk_tier": {
+        "1": "Copy, konfigurasi, test, dokumentasi. Satu pemeriksa di pod.",
+        "2": "Fitur dalam pola yang sudah ada. PD Technical dan satu engineer pod lain.",
+        "3": "Auth, pembayaran, data pribadi, infrastruktur, integrasi klien. Tech Anchor."
+      },
+      "data_class": {
+        "Public": "Tool AI apa pun yang disetujui perusahaan.",
+        "Internal": "Akun perusahaan di tool yang disetujui.",
+        "Personal data": "Hanya lewat gateway internal ber-log, dengan masking.",
+        "Client-confidential": "Hanya dengan izin tertulis klien."
+      }
+    }
+  },
+  "conflict": {
+    "title": "Pod sedang penuh",
+    "move": "#{{ref}} ke {{stage}}",
+    "card": "#{{ref}} di {{project}}",
+    "wip": "{{pod}} masih mengerjakan {{cards}}. Batasnya {{limit}}, jadi selesaikan dulu sebelum menarik bet lain.",
+    "expedite": "Cluster sudah punya Expedite aktif: {{cards}}. Batasnya {{limit}}, jadi Delivery Manager memutuskan mana yang didahulukan.",
+    "hidden_other": "{{count}} kartu di proyek yang tidak bisa Anda buka",
+    "reason": "Alasan melewati batas",
+    "wait": "Catat, tunggu di Intake",
+    "anyway": "Tetap tarik",
+    "leave": "Biarkan di {{stage}}"
+  },
+  "message": {
+    "label": "Pesan ke klien",
+    "copy": "Salin pesan",
+    "notSent": "Kemudi tidak mengirim apa pun. Kirim dari email atau chat Anda."
+  },
+  "channel": {
+    "email": "Email",
+    "whatsapp": "WhatsApp",
+    "meeting": "Rapat",
+    "letter": "Surat"
+  },
+  "method": {
+    "email": "Email dari penanda tangan",
+    "signed_document": "Dokumen bertanda tangan",
+    "e_signature": "Tanda tangan elektronik tersertifikasi",
+    "minutes": "Notulen bertanda tangan",
+    "letter": "Surat resmi",
+    "whatsapp": "WhatsApp"
+  },
+  "ask": {
+    "kind": {
+      "clarification": "Klarifikasi",
+      "g1": "Sign-off G1",
+      "uat": "UAT",
+      "cr_offer": "Penawaran CR",
+      "cr_interim": "Persetujuan sementara CR",
+      "addendum": "Adendum",
+      "bast": "BAST"
+    },
+    "title": {
+      "clarification": "Minta klarifikasi klien",
+      "g1": "Minta sign-off G1",
+      "uat": "Kirim UAT ke klien",
+      "cr_offer": "Tawarkan CR",
+      "cr_interim": "Minta persetujuan sementara",
+      "addendum": "Kirim adendum",
+      "bast": "Kirim BAST"
+    },
+    "hint": {
+      "clarification_other": "Klien menjawab dalam {{count}} hari kerja.",
+      "g1_other": "Kartu pindah ke Ready setelah disetujui, dalam {{count}} hari kerja.",
+      "uat_other": "Kartu pindah ke Waiting for client dan jam appetite berhenti. Batas {{count}} hari kerja.",
+      "cr_offer_other": "Batas {{count}} hari kerja. Pekerjaan dimulai setelah persetujuan tertulis.",
+      "cr_interim_other": "Persetujuan tertulis untuk mulai sebelum adendum ditandatangani. Berlaku 10 hari kerja.",
+      "addendum_other": "Ditandatangani kedua pihak. Email tidak cukup.",
+      "bast_other": "PD Technical memeriksa isinya sebelum dikirim. Ditandatangani kedua pihak."
+    },
+    "recipient": "Kepada",
+    "links": {
+      "uat": "Skrip UAT",
+      "bast": "BAST",
+      "other": "Yang dikirim (opsional)"
+    },
+    "linkPlaceholder": "Tautan atau path di repo",
+    "addLink": "Tambah tautan",
+    "channel": "Dikirim lewat",
+    "date": "Dikirim tanggal",
+    "saved": "Tercatat. Waktu klien berjalan mulai sekarang.",
+    "sendNow": "Tercatat. Kirim pesan ini ke klien:",
+    "submit": {
+      "clarification": "Catat pertanyaan",
+      "g1": "Catat pertanyaan",
+      "uat": "Kirim ke klien",
+      "cr_offer": "Catat penawaran",
+      "cr_interim": "Catat pertanyaan",
+      "addendum": "Catat adendum",
+      "bast": "Catat BAST"
+    }
+  },
+  "answer": {
+    "title": "Catat jawaban klien",
+    "gone": "Pertanyaan ini sudah tidak ada. Tutup lalu muat ulang.",
+    "label": "Jawaban",
+    "approved": "Disetujui",
+    "approved_with_notes": "Disetujui dengan catatan",
+    "rejected": "Ditolak",
+    "postponed": "Ditunda",
+    "withdrawn": "Tarik pertanyaan",
+    "hint": {
+      "approved": "Tertulis, dari orang yang berwenang.",
+      "approved_with_notes": "Berlaku setelah catatannya diselesaikan.",
+      "rejected": "Tulis apa yang harus berubah.",
+      "postponed": "Tulis sampai kapan.",
+      "withdrawn": "Jawabannya tidak diperlukan lagi. Tulis alasannya."
+    },
+    "noSigners": "Proyek ini belum punya penanda tangan untuk keputusan ini. Delivery Manager menambahkannya di pengaturan alur kerja pod.",
+    "asked": "{{kind}}, ditanyakan {{date}}, kepada {{recipient}}",
+    "count": {
+      "passed": "Lulus",
+      "failed": "Gagal",
+      "undecided": "Belum diputuskan"
+    },
+    "signer": "Dijawab oleh",
+    "signerHint": "Dari daftar penanda tangan klien.",
+    "method": "Bukti",
+    "methodHint": "Persetujuan lisan tidak dihitung.",
+    "date": "Dijawab tanggal",
+    "number": "Nomor adendum",
+    "proof": "Berkas atau tautan bukti",
+    "proofHint": "Kemudi menyimpan salinan dan hash-nya, juga bila lampirannya kelak dihapus.",
+    "proofPriced": "Disimpan di Kemudi dan tidak dilampirkan ke kartu, karena memuat harga.",
+    "notes": "Catatan",
+    "submit": "Catat jawaban",
+    "saved": "Jawaban dicatat"
+  },
+  "proof": {
+    "addFile": "Tambah berkas",
+    "link": "atau tempel tautan",
+    "notLink": "Tautan diawali https://"
+  },
+  "request": {
+    "title": "Permintaan baru",
+    "kind": "Apa ini?",
+    "kinds": {
+      "request": "Permintaan klien",
+      "incident": "Insiden produksi",
+      "own": "Pekerjaan kita sendiri"
+    },
+    "kindHint": {
+      "request": "Masuk Intake. Beri label sebelum kartu ditinggalkan.",
+      "incident": "Langsung masuk lane Expedite.",
+      "own": "Masuk Intake: ide produk, skills, tech debt.",
+      "ownClient": "Masuk Intake sebagai pekerjaan Intangible: skills, tech debt. Tanpa gate, dan tidak memakai tempat pod."
+    },
+    "subject": "Judul, dengan kata-kata klien",
+    "subjectOwn": "Judul",
+    "subjectHint": "Misalnya \"Laporan bulanan bisa diunduh Excel\". Hindari istilah internal.",
+    "quote": "Permintaan apa adanya",
+    "quoteHint": "Tidak diubah lagi; adendum mengutipnya.",
+    "symptoms": "Gejala, waktu mulai, dampak",
+    "source": "Masuk lewat",
+    "received": "Diterima tanggal",
+    "by": "Diminta oleh",
+    "position": "Jabatan",
+    "proof": "Bukti asli",
+    "proofHint": "Tangkapan layar, email, atau notulen. Tangkapan layar bisa langsung ditempel di sini.",
+    "related": "Muncul di bet #",
+    "relatedHint": "Setelah sign-off bet itu, permintaan ini dihitung scope baru.",
+    "due": "Fixed date",
+    "dueHint": "Hanya untuk milestone kontrak, BAST, atau demo tender.",
+    "save": "Catat permintaan",
+    "saved": "#{{ref}} sudah di Kemudi",
+    "savedPlain": "#{{ref}} tercatat. Lampirkan buktinya di kartu.",
+    "savePlain": "Catat tanpa Kemudi AI",
+    "queued": "Sudah ada Expedite aktif. Yang ini menunggu di Intake sampai Delivery Manager memutuskan.",
+    "tell": "Kabari klien bahwa permintaannya tercatat, paling lambat 1 hari kerja:",
+    "tellIncident": "Kabar pertama ke klien, paling lambat 30 menit:",
+    "open": "Buka kartu"
+  },
+  "board": {
+    "aiDown": "Kemudi AI tidak menjawab: kartu tetap bisa dipindah, tetapi sinyal dan gate belum tampil.",
+    "requests": "Permintaan",
+    "newRequest": "Permintaan baru",
+    "noRequests": "Belum ada permintaan. Yang tidak tercatat di sini dianggap belum pernah diminta.",
+    "cell": "{{stage}}, {{row}}",
+    "noPod": "Belum ada pod",
+    "withClient_other": "{{count}} di klien",
+    "active": "Aktif",
+    "over": "melewati batas"
+  },
+  "bet": {
+    "title": "Bet",
+    "kind": {
+      "small": "Perubahan kecil",
+      "expedite": "Expedite"
+    },
+    "fromTo": "dari {{from}} ke {{to}}",
+    "measured": "diukur lewat {{by}}",
+    "empty": "Bet card masih kosong. G0 perlu masalah, metrik hasil, dan target.",
+    "edit": "Ubah bet",
+    "fill": "Isi bet card",
+    "copyBet": "Salin bet card",
+    "copySpec": "Salin template spec",
+    "copyG3": "Salin catatan G3"
+  },
+  "tests": {
+    "passing": "Acceptance test lulus",
+    "passed": "Test yang lulus",
+    "of": "dari",
+    "total": "Semua acceptance test",
+    "counted": "dihitung {{when}}"
+  },
+  "do": {
+    "decideG0": "Putuskan di G0",
+    "record": "Catat {{gate}}",
+    "recordAsk": "Catat pertanyaannya",
+    "tellAm": "Sudah diteruskan ke AM",
+    "reminded": "Pengingat terkirim",
+    "noted": "Tercatat di kartu",
+    "warnDm": "Kabari Delivery Manager",
+    "warned": "Delivery Manager sudah diberi tahu"
+  },
+  "next": {
+    "title": "Berikutnya",
+    "gate": "Berikutnya: {{gate}}",
+    "ready": "{{ready}} dari {{of}} siap",
+    "waitsForPod": "G0 lulus. Tarik ke Shaping saat {{pod}} punya tempat.",
+    "pull": "Tarik ke Shaping",
+    "askSignoff": "G1 lulus. Berikutnya klien menandatangani.",
+    "closeNotes": "Klien menyetujui dengan catatan. Tutup catatannya di bagian Klien; setelah itu kartu pindah ke Ready.",
+    "restarted": "#{{ref}} kembali ke Permintaan. G0 memutuskannya lagi.",
+    "ask": "Minta sign-off",
+    "locked": "Arah terkunci dan ditandatangani. Appetite mulai di Building.",
+    "build": "Mulai membangun",
+    "uat": "Semua sudah merge? Kirim UAT ke klien.",
+    "sendUat": "Kirim UAT",
+    "release": "G2 lulus. Rilis di jendela yang disepakati, jangan Jumat sore.",
+    "released": "Live. G3 dijadwalkan dua minggu lagi.",
+    "released_button": "Catat rilis"
+  },
+  "client": {
+    "title": "Klien",
+    "sponsor": "Sponsor",
+    "ask": "Minta klarifikasi",
+    "noQuote": "Kutipannya belum dicatat.",
+    "requested": "{{by}}, lewat {{source}}, {{date}}",
+    "related": "muncul di #{{ref}}",
+    "waiting": "Ditanyakan {{asked}} kepada {{recipient}}. Batas {{due}}.",
+    "remindedOn": "Diingatkan {{date}}",
+    "recordAnswer": "Catat jawaban",
+    "reminderText": "Teks pengingat",
+    "took_other": "setelah {{count}} hari kerja",
+    "counts": "{{passed}} lulus, {{failed}} gagal, {{undecided}} belum diputuskan",
+    "notesDone": "Apa yang sudah dilakukan untuk catatannya?",
+    "closeNotes": "Tutup catatan"
+  },
+  "decisions": {
+    "title": "Keputusan",
+    "behalf": "{{owner}}, dicatat {{by}}",
+    "open": "Lulus tanpa {{items}}: {{reason}}"
+  },
+  "cr": {
+    "state": {
+      "recorded": "Dicatat",
+      "estimating": "Sedang dihitung",
+      "deciding": "Menunggu keputusan kita",
+      "offered": "Ditawarkan",
+      "drafting": "Adendum disusun",
+      "signing": "Adendum ditandatangani",
+      "signed": "Selesai",
+      "postponed": "Ditunda",
+      "rejected": "Ditolak",
+      "free": "Digratiskan",
+      "withdrawn": "Ditarik"
+    },
+    "turn": {
+      "recorded": "Pod menghitungnya dalam 2 hari kerja. Pekerjaannya ditahan.",
+      "estimating": "Pod menghitungnya dalam 2 hari kerja. Pekerjaannya ditahan.",
+      "deciding": "Delivery Manager memutuskan bersama AM dalam 2 hari kerja.",
+      "offered": "Klien yang memutuskan. Pekerjaannya ditahan.",
+      "drafting": "Klien setuju. PD Business menyusun adendum dalam 2 hari kerja.",
+      "signing": "Kedua pihak menandatangani. Setelah itu kartu siap untuk bet review Senin.",
+      "postponed": "Ditunda. Buka lagi untuk dihitung ulang."
+    },
+    "due": "batas {{date}}",
+    "scope_in": "Termasuk",
+    "scope_out": "Tidak termasuk",
+    "schedule_effect": "Dampak ke jadwal dan bet yang berjalan",
+    "scheduleHint": "Apa yang tertunda bila CR ini diambil.",
+    "sendOffer": "Tawarkan ke klien",
+    "sendAddendum": "Kirim adendum",
+    "askInterim": "Minta persetujuan sementara",
+    "reopen": "Hitung ulang",
+    "annex": "Unduh lampiran",
+    "forDays": "untuk {{days}} hari orang",
+    "breakdown": "Manusia {{human}}, buffer risiko {{buffer}}, AI {{ai}}",
+    "line": "Pekerjaan",
+    "role": "Peran",
+    "days": "Hari",
+    "rate": "Tarif (Rp)",
+    "lines": {
+      "spec": "Discovery dan spec",
+      "steering": "Pengarahan agent, perbaikan",
+      "review": "Review dan verifikasi",
+      "integration": "Integrasi, deployment",
+      "uat": "UAT dan BAST",
+      "hypercare": "Hypercare"
+    },
+    "addSame": "Tambah peran lain: {{line}}",
+    "ai": "Biaya AI (Rp)",
+    "aiHint": "Baris tersendiri, juga untuk klien.",
+    "buffer": "Buffer risiko (%)",
+    "bufferHint": "Kosong: {{pct}}% untuk Tier {{tier}}. Klien melihatnya sudah di dalam baris.",
+    "total": "Total",
+    "ppn": "belum termasuk PPN",
+    "note": "Catatan",
+    "noteHint": "Wajib bila tidak ada review atau UAT.",
+    "submit": "Ajukan untuk diputuskan",
+    "saveDraft": "Simpan draf",
+    "submitted": "Diajukan ke Delivery Manager",
+    "am": {
+      "agree": "{{name}} (AM) setuju",
+      "object": "{{name}} (AM) keberatan",
+      "silent": "AM tidak menjawab dalam 2 hari kerja",
+      "yours": "Pandangan Anda sebagai AM",
+      "note": "Catatan",
+      "waiting": "AM belum menjawab.",
+      "agree_button": "Setuju",
+      "object_button": "Keberatan"
+    },
+    "outcome": {
+      "accept": "Terima",
+      "negotiate": "Hitung ulang",
+      "postpone": "Tunda",
+      "reject": "Tolak",
+      "free": "Gratiskan"
+    },
+    "outcomeHint": {
+      "accept": "AM menawarkannya ke klien. Versi ini dikunci.",
+      "negotiate": "Kembali ke pod dengan catatan Anda.",
+      "postpone": "Tulis sampai kapan di alasan.",
+      "reject": "Permintaannya diarsipkan.",
+      "free": "Boleh dikerjakan tanpa adendum. Total yang digratiskan tetap dihitung."
+    },
+    "withdraw": "Tarik CR",
+    "withdrawHint": "Beri tahu klien. Setelah ini label kartu bisa diubah.",
+    "pmo": "Keputusan PMO (rujukan)",
+    "decide": "Catat keputusan"
+  }
+}

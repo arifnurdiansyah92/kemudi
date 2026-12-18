@@ -5,7 +5,8 @@
   earlier configuration are reduced to their SHA-256. Runs at start and daily
   (`purge_loop`, started by the API's lifespan).
 - `DELETE /projects/{slug}/contract`: a project admin deletes the contract,
-  its baselines, backtests, CR checks and the AI calls made for the project.
+  its kept files, baselines, backtests, CR checks and the AI calls made for
+  the project.
 """
 
 import asyncio
@@ -17,8 +18,9 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session, sessionmaker
 
 from .auth import TaigaUser
-from .config import Settings
+from .config import Settings, get_settings
 from .deps import actor, admin, get_db
+from .pods import evidence
 from .store import (
     AiCall,
     BacktestResult,
@@ -26,6 +28,8 @@ from .store import (
     BaselineVersion,
     Contract,
     CrCheck,
+    PodAsk,
+    PodChange,
     record_decision,
     sha256_text,
 )
@@ -118,11 +122,23 @@ def delete_contract_data(db: Session, slug: str) -> dict[str, int]:
 
 
 @router.delete("/projects/{slug}/contract")
-def delete_contract(slug: str, user: TaigaUser = Depends(admin), db: Session = Depends(get_db)):
-    """Project admins: delete the contract, its baselines, backtests, CR checks
-    and AI calls."""
+def delete_contract(slug: str, user: TaigaUser = Depends(admin), db: Session = Depends(get_db),
+                    settings: Settings = Depends(get_settings)):
+    """Project admins: delete the contract, its kept files, its baselines,
+    backtests, CR checks and AI calls."""
     if db.query(Contract).filter_by(project_slug=slug).one_or_none() is None:
         raise HTTPException(404, "no contract for this project")
+    # What the client was offered or signed refers to this document.
+    cited = (db.query(PodChange.id).filter(PodChange.project_slug == slug,
+                                           PodChange.state.in_(("offered", "drafting", "signing",
+                                                                "signed"))).first()
+             or db.query(PodAsk.id).filter(PodAsk.project_slug == slug,
+                                           PodAsk.answer.in_(("approved", "approved_with_notes")),
+                                           PodAsk.kind != "clarification").first())
+    if cited is not None:
+        raise HTTPException(409, "the client has signed or been offered something under this "
+                                 "contract; keep it as the record")
     counts = delete_contract_data(db, slug)
+    counts["files"] = evidence.forget(settings, f"contract-{slug}")
     record_decision(db, actor(user), "delete_contract", slug, {"deleted": counts})
     return {"deleted": counts}

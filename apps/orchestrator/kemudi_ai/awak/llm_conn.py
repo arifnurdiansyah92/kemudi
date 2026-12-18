@@ -198,10 +198,13 @@ def _naive_now() -> datetime:
 
 def register_alias(db: Session, settings: Settings, slug: str, role_id: int | None,
                    fallback_model: str, purpose: str, profile: str = "",
-                   job_id: int | None = None, setup_run_id: int | None = None) -> str:
+                   job_id: int | None = None, setup_run_id: int | None = None,
+                   data_class: str | None = None, permission: bool | None = None) -> str:
     """A fresh `awak-run-<hex>` model name for one run. Expired rows go.
     `profile`: the run's Hermes profile (the skill-set sweep keeps it).
-    `job_id` / `setup_run_id`: what the run is for (usage accounting)."""
+    `job_id` / `setup_run_id`: what the run is for (usage accounting).
+    `data_class` / `permission`: what the proxy checks each call against
+    (routes.py); None on a project without the pod workflow."""
     now = _naive_now()
     # One job at a time (worker lease): any alias still here belongs to a run
     # that crashed or was cut off, and would make the active-run fallback in
@@ -212,6 +215,7 @@ def register_alias(db: Session, settings: Settings, slug: str, role_id: int | No
     db.add(AwakLlmAlias(alias=alias, project_slug=slug, role_id=role_id,
                         fallback_model=fallback_model, purpose=purpose, profile=profile,
                         job_id=job_id, setup_run_id=setup_run_id,
+                        data_class=data_class, data_permission=permission,
                         expires_at=now + timedelta(seconds=ttl)))
     db.commit()
     return alias

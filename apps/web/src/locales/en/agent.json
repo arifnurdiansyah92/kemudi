@@ -1,4 +1,11 @@
 {
+  "pod": {
+    "checks": "Checks before a person takes over",
+    "description": "Awak works on cards in Building that a person tagged agent-ready. It never takes a card from Ready.",
+    "needs": "It starts only with G1 passed, the contract label settled, data class and risk tier filled in, and a model connection that may see that data.",
+    "limits": "It may not change acceptance tests, CI, AGENTS.md, merged migrations or dependencies. It stops after 3 tries or 45 minutes. Each repo sets its limits in .kemudi/policy.toml.",
+    "merge": "A person always merges, through a pull request on the Git host. Awak leaves the pull request text on the card."
+  },
   "unavailable": "Awak's settings aren't reachable. Check that the Kemudi AI orchestrator is running.",
   "lastChange": "Last changed by {{who}}, {{when}}",
   "botAccess": {
@@ -691,6 +698,14 @@
     }
   },
   "intake": {
+    "pod": {
+      "intro": "Everything asked for starts in Intake and goes through G0 and G1.",
+      "one": "One request",
+      "oneHint": "From a chat, an email or a meeting, in the client's words and with the proof.",
+      "many": "Drafts from a document",
+      "closed": "AI may not read this client's documents yet",
+      "permit": "Record the written permission"
+    },
     "title": "Intake",
     "intro": "Paste a brief, meeting notes or a client email, or add a document or a requirements spreadsheet. Kemudi drafts user stories for you to check and edit, then creates them in the backlog.",
     "agentOff": {

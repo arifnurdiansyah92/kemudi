@@ -1,0 +1,20 @@
+# Di .gitlab-ci.yml:  include: { local: .gitlab/kemudi-policy.yml }
+# Ukuran, safe zone, tier, migrasi, dan file yang dilindungi (.kemudi/policy.toml).
+
+kemudi-policy:
+  stage: .pre
+  image: python:3.12
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - BASE="origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - git fetch origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    # Pemeriksanya juga dari branch tujuan, bukan dari MR.
+    - git show "$BASE:.kemudi/check.py" > /tmp/check.py
+    - args=""
+    - case ",$CI_MERGE_REQUEST_LABELS," in *",safe-zone,"*) args="$args --safe-zone" ;; esac
+    - case ",$CI_MERGE_REQUEST_LABELS," in *",large-diff-ok,"*) args="$args --allow-large" ;; esac
+    - for n in 1 2 3; do case ",$CI_MERGE_REQUEST_LABELS," in *",tier-$n,"*) args="$args --tier $n" ;; esac; done
+    - python /tmp/check.py --base "$BASE" $args

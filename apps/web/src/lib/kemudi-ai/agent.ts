@@ -7,6 +7,7 @@ import { AxiosError } from 'axios'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import i18n from '@/i18n'
 import { toast } from 'sonner'
+import { podErrorText } from '@/lib/pod/queries'
 import { api, apiErrorMessage } from '@/lib/taiga/client'
 
 const base = { baseURL: import.meta.env.VITE_KEMUDI_AI_URL ?? '/api/kemudi' }
@@ -355,6 +356,8 @@ export function agentError(error: unknown) {
     const detail = (error.response?.data as { detail?: unknown } | undefined)
       ?.detail
     if (typeof detail === 'string') return detail
+    // A refusal with a code: no permission for AI, a model host not cleared.
+    if (detail && !Array.isArray(detail)) return podErrorText(error)
     if (Array.isArray(detail) && detail.length) {
       const first = detail[0] as { msg?: string; loc?: unknown[] }
       const field = first.loc?.[first.loc.length - 1]

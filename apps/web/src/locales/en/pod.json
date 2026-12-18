@@ -1,0 +1,688 @@
+{
+  "copied": "Copied",
+  "errors": {
+    "ai_route": "This server's model connection is not cleared for this project's data. The server admin sets that with KEMUDI_LLM_ROUTES. You can still do this step by hand.",
+    "down": "Kemudi AI does not answer. The board keeps working; gates and client answers can be recorded once it is back.",
+    "moved": "Somebody moved this card. Reload the board.",
+    "busy": "Somebody else's change to this project is still being saved. Try again in a moment.",
+    "released": "This card is live already.",
+    "before_restart": "That date is before the bet was reshaped or came back from Live, so it does not count for the bet as it is now.",
+    "snapshot_projects": "These numbers hold cards of a project you cannot open.",
+    "movedTo": "#{{ref}} is in {{stage}} now.",
+    "role": "This decision belongs to somebody else in the pod.",
+    "future": "That date is in the future.",
+    "outcome": "That decision does not fit where the bet is now.",
+    "not_a_bet": "An Expedite and small changes have no gates.",
+    "gate_order": "An earlier gate is not recorded yet.",
+    "already": "This gate has passed already.",
+    "stage": "The card is not in the right column for this.",
+    "missing": "Something this gate needs is still missing.",
+    "open_reason": "Say why it goes on without the open items.",
+    "notes": "Write down the reason.",
+    "pod": "Choose a pod.",
+    "split": "Name the new bet for what is left.",
+    "stand_in": "Name who stood in for the Tech Anchor.",
+    "evidence": "Add a link or a file that shows it.",
+    "count": "More tests pass than there are.",
+    "no_dm": "This cluster has no Delivery Manager yet.",
+    "clause": "Name the contract's clause. For a CR candidate: the nearest one that does not cover it.",
+    "clause_ours": "That is Kemudi's own number. Use the contract's, e.g. Pasal 4.2.",
+    "no_contract": "Only internal projects and Intangible work have no contract.",
+    "after_signoff": "This came up after the client signed off its bet. Name the acceptance test that fails, or the clause that covers it.",
+    "asked_already": "The client still has this question.",
+    "answered": "This question has an answer. Ask again if it changed.",
+    "package": "Link what is put in front of the client.",
+    "signer": "Who answered?",
+    "method": "A spoken approval is not recorded as one. Ask for it in writing, then record the reply.",
+    "proof": "That is not enough proof for this decision.",
+    "our_side": "The client signs, not one of us.",
+    "not_listed": "This person is not on the client's list of signatories.",
+    "counts": "How many items passed and failed? A UAT without a script does not count.",
+    "not_clean": "With failed or open items the answer is approved with notes, or rejected.",
+    "before_asked": "The answer is older than the question.",
+    "number": "Enter the addendum's number.",
+    "link": "That is not a link.",
+    "source": "Where did the request come in?",
+    "requested_by": "Who asked?",
+    "quote": "Paste the request as the client wrote it.",
+    "due_date": "A Fixed date request needs its date.",
+    "cr_offered": "The client has an offer for this CR. Withdraw it first.",
+    "no_change": "This card has no change request.",
+    "state": "The change request is at another step now.",
+    "zero": "No review or UAT days: say why in the note.",
+    "step": "Count in quarters of a day.",
+    "am_first": "The account manager has not answered yet. After 2 working days you decide without them.",
+    "pmo": "With this CR the contract changes by more than 10%. Name the PMO's decision.",
+    "government": "For a government contract, work starts after the signed addendum.",
+    "ai_permission": "The client has not given written permission to let AI read its documents. Do this step by hand, or record the permission in the pod workflow settings.",
+    "twice": "The same name is on the list twice.",
+    "pulse": "The pulse is an average from 1 to 5.",
+    "of": "Out of how many?",
+    "lane": "Choose a pod: a card needs a pod's lane before it is shaped or built."
+  },
+  "signal": {
+    "incident": "Incident open",
+    "appetite_spent": "Appetite spent, back to G0",
+    "blocked": "Blocked",
+    "blockedDays_one": "Blocked {{count}} working day",
+    "blockedDays_other": "Blocked {{count}} working days",
+    "signoff": {
+      "missing": "No G1 sign-off from the client yet",
+      "open": "The client has not answered the G1 sign-off",
+      "notes_open": "The client's notes on the G1 sign-off are open",
+      "rejected": "The client rejected the G1 sign-off"
+    },
+    "client_late": "Client is late: day {{day}} of {{sla}}",
+    "client_due": "Client: answer due today, tell the AM",
+    "client_remind": "Client: day {{day}} of {{sla}}, send a reminder",
+    "review_waiting": "Review waiting for {{hours}} working hours",
+    "gate_unrecorded": "{{gate}} not recorded",
+    "past_half": "Past half, {{passed}} of {{total}} tests pass",
+    "past_half_uncounted": "Past half, tests not counted yet",
+    "last_day": "Last day of the appetite",
+    "ask_unrecorded": "With the client, but no question recorded",
+    "g3_due": "G3 is due",
+    "age": "Day {{days}} in {{stage}}, limit {{limit}}",
+    "label_missing": "No contract label yet"
+  },
+  "clock": {
+    "label": "Appetite used",
+    "running": "day {{used}} of {{total}}",
+    "paused": "paused at day {{used}} of {{total}}",
+    "ended": "used {{used}} of {{total}} days",
+    "noSize": "day {{used}}",
+    "ends_on": "ends {{date}}",
+    "ended_on": "ended {{date}}"
+  },
+  "card": {
+    "small": "Small change",
+    "tier": "Tier {{tier}}",
+    "fixed": "due {{date}}",
+    "more_one": "+{{count}} more signal",
+    "more_other": "+{{count}} more signals"
+  },
+  "dataClass": {
+    "personal": "personal data",
+    "confidential": "client-confidential"
+  },
+  "label": {
+    "title": "Contract label",
+    "in_baseline": "In baseline",
+    "cr_candidate": "CR candidate",
+    "needs_clarification": "Needs clarification",
+    "no_contract": "No contract",
+    "hint": {
+      "in_baseline": "A clause of the contract covers it.",
+      "cr_candidate": "No clause covers it. The card is held until the client agrees in writing.",
+      "needs_clarification": "When in doubt between two labels. Discussed on Monday, but not pulled.",
+      "no_contract": "Our own product or our own work."
+    },
+    "clause": "Clause",
+    "clauseHint": "As the contract numbers it, e.g. Pasal 4.2.",
+    "clauseHintCr": "The nearest clause that does not cover it.",
+    "afterSignoff": "This request came up after the client signed off its bet. To call it in baseline, name the acceptance test that fails or the clause that covers it.",
+    "reason": "Reason (for us)",
+    "reasonHint": "Stays inside the team.",
+    "clientReason": "Reason for the client",
+    "clientReasonHint": "Goes into the annex of the addendum.",
+    "save": "Save label",
+    "by": "{{name}}, {{date}}"
+  },
+  "check": {
+    "standIn": "Who stood in for the Tech Anchor, and the result",
+    "needsEvidence": "Add a link or a line that shows it first.",
+    "optional": "may stay open with a reason",
+    "evidenceFor": "Evidence: {{item}}"
+  },
+  "evidence": {
+    "spec": "Link to docs/spec/…",
+    "tests": "Link to tests/acceptance/…",
+    "design_note": "Link to the design note or ADR",
+    "test_plan": "Link, or what is tested how",
+    "ci": "Link to the green run",
+    "review": "Pull request and reviewer",
+    "rollback": "Link to the rollback plan and its test",
+    "release_notes": "Link to the release notes",
+    "client_evidence": "Client's email, quote or measurement",
+    "data_permission": "Link to the client's written permission"
+  },
+  "item": {
+    "problem": "Problem",
+    "outcome": "Outcome metric and target",
+    "outcome_from": "Where the metric is today",
+    "label": "Contract label",
+    "service_class": "Class of service",
+    "risk_tier": "Risk tier",
+    "appetite": "Appetite",
+    "out_of_scope": "Out of scope",
+    "rabbit_holes": "Rabbit holes",
+    "data_class": "Data class",
+    "data_permission": "Client's permission for its data",
+    "spec": "Spec",
+    "tests": "Acceptance tests written by people",
+    "design_note": "Design note",
+    "test_plan": "Test plan",
+    "anchor_read": "Read by the Tech Anchor, no objections",
+    "ci": "CI green: tests, lint, SAST, dependencies, secrets",
+    "review": "Review for the risk tier",
+    "signoff": "The client's G1 sign-off",
+    "uat": "UAT signed by the client",
+    "rollback": "Rollback tried on staging",
+    "release_notes": "Release notes",
+    "agents_md": "AGENTS.md updated",
+    "result": "Result against the target",
+    "client_evidence": "Evidence from the client",
+    "lesson": "One written change",
+    "incidents": "Incidents and rework noted",
+    "cost": "AI spend and time noted"
+  },
+  "why": {
+    "missing": "missing",
+    "needs_clarification": "needs clarification",
+    "cr_waiting": "CR not agreed yet",
+    "open": "with the client",
+    "notes_open": "notes still open",
+    "rejected": "rejected",
+    "anchor": "Tier 3: the Tech Anchor has to review it"
+  },
+  "role": {
+    "delivery_manager": "Delivery Manager",
+    "pd_business": "PD Business",
+    "pd_technical": "PD Technical",
+    "tech_anchor": "Tech Anchor",
+    "account_manager": "Account Manager",
+    "apprentice": "Apprentice"
+  },
+  "gate": {
+    "decision": "Decision",
+    "pod": "Pod",
+    "splitAppetite": "Appetite to finish this part",
+    "splitName": "New bet for the rest",
+    "splitHint": "It starts in Intake and goes through G0 and G1 again.",
+    "record": "Record {{gate}}",
+    "saved": "{{gate}} recorded: {{outcome}}",
+    "date": "Decided on",
+    "notesOptional": "Notes (optional)",
+    "reason": "Reason",
+    "notesHint": "At most three lines. Saved on the card.",
+    "openReason": "Why go on without: {{items}}?",
+    "missing": "Still missing: {{items}}",
+    "onBehalf": "Recorded for {{name}}. The card names you both.",
+    "decidedByPerson": "{{name}} ({{role}}) decides this gate.",
+    "decidedByRole": "The {{role}} decides this gate. Nobody holds that role yet.",
+    "g0": {
+      "name": "G0 Bet",
+      "question": "Worth doing now?"
+    },
+    "g1": {
+      "name": "G1 Direction lock",
+      "question": "Are we building the right thing?",
+      "sendNow": "G1 is recorded. The card moves to Ready once the client signs. Send them the spec and the tests:",
+      "recipient": "Who signs for the client",
+      "recipientHint_one": "Their answer is due in {{count}} working day.",
+      "recipientHint_other": "Their answer is due in {{count}} working days."
+    },
+    "g2": {
+      "name": "G2 Go-live proof",
+      "question": "Safe and accepted?",
+      "released": "It is live already",
+      "releasedHint": "Otherwise record the release on the day; G2 stops the appetite clock either way."
+    },
+    "g3": {
+      "name": "G3 Outcome review",
+      "question": "Did it work, and what did we learn?",
+      "result": "Result",
+      "resultHint": "{{outcome}}, target {{to}}",
+      "lesson": "One written change",
+      "lessonHint": "A skill, AGENTS.md, a template, or \"none\".",
+      "incidents": "Incidents since the release",
+      "aiSpend": "AI spend (Rp)",
+      "failed": "The release needed a fix or a rollback"
+    }
+  },
+  "outcome": {
+    "pass": "Pass",
+    "postpone": "Postpone one week",
+    "reject": "Reject",
+    "reshape": "Reshape",
+    "split": "Split",
+    "stop": "Stop",
+    "return": "Return with notes",
+    "reached": "Achieved",
+    "partly": "Partly",
+    "missed": "Not achieved",
+    "hint": {
+      "g0": {
+        "pass": "Moves to Shaping in the pod's lane.",
+        "postpone": "Stays in Intake until next Monday's bet review.",
+        "reject": "Goes to Archived. Tell the client why.",
+        "reshape": "Back to Shaping with a new appetite; G1 starts over.",
+        "split": "What is finished goes on; the rest becomes a new bet.",
+        "stop": "Goes to Archived. Note what is left on the branch."
+      },
+      "g1": {
+        "pass": "Locks the direction. Next the client signs.",
+        "return": "Stays in Shaping; the Tech Anchor reads it again."
+      },
+      "g2": {
+        "pass": "Stops the appetite clock.",
+        "return": "Back to Building; CI and review are shown again."
+      },
+      "g3": {
+        "reached": "Moves to Reviewed.",
+        "partly": "Moves to Reviewed.",
+        "missed": "Moves to Reviewed. Contract or scope as the cause goes to the AM."
+      }
+    }
+  },
+  "field": {
+    "problem": "Problem",
+    "outcome": "Outcome metric",
+    "outcome_from": "Today",
+    "outcome_to": "Target",
+    "outcome_source": "Measured by",
+    "out_of_scope": "Out of scope",
+    "rabbit_holes": "Rabbit holes",
+    "appetite": "Appetite",
+    "service_class": "Class of service",
+    "risk_tier": "Risk tier",
+    "data_class": "Data class",
+    "ai_budget": "AI budget (Rp)",
+    "hint": {
+      "problem": "In the client's words. No solution yet.",
+      "outcome": "What changes for the client, e.g. time to make the recap.",
+      "outcome_from": "The number today, e.g. 3 days.",
+      "outcome_to": "The number to reach, e.g. 1 day.",
+      "out_of_scope": "What this bet does not do.",
+      "rabbit_holes": "Known unknowns that could eat the appetite."
+    }
+  },
+  "option": {
+    "appetite": { "S": "S, 1 week", "M": "M, 2 weeks", "L": "L, 4 weeks" },
+    "service_class": {
+      "Standard": "Standard",
+      "Fixed date": "Fixed date",
+      "Expedite": "Expedite",
+      "Intangible": "Intangible"
+    },
+    "risk_tier": { "1": "Tier 1", "2": "Tier 2", "3": "Tier 3" },
+    "data_class": {
+      "Public": "Public",
+      "Internal": "Internal",
+      "Personal data": "Personal data",
+      "Client-confidential": "Client-confidential"
+    },
+    "source": {
+      "WhatsApp": "WhatsApp",
+      "Email": "Email",
+      "Meeting": "Meeting",
+      "Phone": "Phone",
+      "Other": "Other"
+    },
+    "hint": {
+      "appetite": {
+        "S": "5 working days in Building and review.",
+        "M": "10 working days in Building and review.",
+        "L": "20 working days. Larger than this: split it first."
+      },
+      "service_class": {
+        "Standard": "Pulled by the order of Monday's bet review.",
+        "Fixed date": "A contract milestone, BAST or tender demo. Counts in the WIP.",
+        "Expedite": "A production incident at a client. One per cluster.",
+        "Intangible": "Skills, AGENTS.md, tech debt. Its own allowance."
+      },
+      "risk_tier": {
+        "1": "Copy, configuration, tests, documentation. One reviewer in the pod.",
+        "2": "A feature in a known pattern. PD Technical and an engineer of another pod.",
+        "3": "Auth, payment, personal data, infrastructure, client integration. The Tech Anchor."
+      },
+      "data_class": {
+        "Public": "Any approved AI tool.",
+        "Internal": "Company accounts in approved tools.",
+        "Personal data": "Only through the logged internal gateway, masked.",
+        "Client-confidential": "Only with the client's written permission."
+      }
+    }
+  },
+  "conflict": {
+    "title": "The pod is full",
+    "move": "#{{ref}} to {{stage}}",
+    "card": "#{{ref}} in {{project}}",
+    "wip": "{{pod}} is still busy with {{cards}}. The limit is {{limit}}, so finish that before pulling another bet.",
+    "expedite": "The cluster already has an active Expedite: {{cards}}. The limit is {{limit}}, so the Delivery Manager decides which one goes first.",
+    "hidden_one": "{{count}} card in a project you cannot open",
+    "hidden_other": "{{count}} cards in projects you cannot open",
+    "reason": "Reason to go over the limit",
+    "wait": "Record it, wait in Intake",
+    "anyway": "Pull anyway",
+    "leave": "Leave it in {{stage}}"
+  },
+  "message": {
+    "label": "Message to the client",
+    "copy": "Copy message",
+    "notSent": "Kemudi sends nothing. Send it from your own email or chat."
+  },
+  "channel": {
+    "email": "Email",
+    "whatsapp": "WhatsApp",
+    "meeting": "Meeting",
+    "letter": "Letter"
+  },
+  "method": {
+    "email": "Email from the signatory",
+    "signed_document": "Signed document",
+    "e_signature": "Certified e-signature",
+    "minutes": "Signed minutes",
+    "letter": "Official letter",
+    "whatsapp": "WhatsApp"
+  },
+  "ask": {
+    "kind": {
+      "clarification": "Clarification",
+      "g1": "G1 sign-off",
+      "uat": "UAT",
+      "cr_offer": "CR offer",
+      "cr_interim": "Interim CR approval",
+      "addendum": "Addendum",
+      "bast": "BAST"
+    },
+    "title": {
+      "clarification": "Ask the client for clarification",
+      "g1": "Ask for the G1 sign-off",
+      "uat": "Send the UAT to the client",
+      "cr_offer": "Offer the CR",
+      "cr_interim": "Ask for interim approval",
+      "addendum": "Send the addendum",
+      "bast": "Send the BAST"
+    },
+    "hint": {
+      "clarification_one": "The client answers within {{count}} working day.",
+      "clarification_other": "The client answers within {{count}} working days.",
+      "g1_one": "The card moves to Ready once they approve, within {{count}} working day.",
+      "g1_other": "The card moves to Ready once they approve, within {{count}} working days.",
+      "uat_one": "The card moves to Waiting for client and the appetite clock stops. Due in {{count}} working day.",
+      "uat_other": "The card moves to Waiting for client and the appetite clock stops. Due in {{count}} working days.",
+      "cr_offer_one": "Due in {{count}} working day. Work starts after their written agreement.",
+      "cr_offer_other": "Due in {{count}} working days. Work starts after their written agreement.",
+      "cr_interim_one": "Written approval to start before the addendum is signed. It holds for 10 working days.",
+      "cr_interim_other": "Written approval to start before the addendum is signed. It holds for 10 working days.",
+      "addendum_one": "Both parties sign. An email is not enough.",
+      "addendum_other": "Both parties sign. An email is not enough.",
+      "bast_one": "PD Technical checks the content before it goes out. Both parties sign.",
+      "bast_other": "PD Technical checks the content before it goes out. Both parties sign."
+    },
+    "recipient": "To",
+    "links": {
+      "uat": "UAT script",
+      "bast": "BAST",
+      "other": "What they get (optional)"
+    },
+    "linkPlaceholder": "Link or path in the repo",
+    "addLink": "Add a link",
+    "channel": "Sent by",
+    "date": "Sent on",
+    "saved": "Recorded. The client's time runs from here.",
+    "sendNow": "Recorded. Send them this message:",
+    "submit": {
+      "clarification": "Record question",
+      "g1": "Record question",
+      "uat": "Send to the client",
+      "cr_offer": "Record offer",
+      "cr_interim": "Record question",
+      "addendum": "Record addendum",
+      "bast": "Record BAST"
+    }
+  },
+  "answer": {
+    "title": "Record the client's answer",
+    "gone": "This question is gone. Close and reload.",
+    "label": "Answer",
+    "approved": "Approved",
+    "approved_with_notes": "Approved with notes",
+    "rejected": "Rejected",
+    "postponed": "Postponed",
+    "withdrawn": "Withdraw the question",
+    "hint": {
+      "approved": "In writing, by somebody who may sign.",
+      "approved_with_notes": "Counts once the notes are dealt with.",
+      "rejected": "Say what has to change.",
+      "postponed": "Say until when.",
+      "withdrawn": "We no longer need an answer. Say why."
+    },
+    "noSigners": "This project has no signatory for this decision. The Delivery Manager adds them in the pod workflow settings.",
+    "asked": "{{kind}}, asked {{date}}, to {{recipient}}",
+    "count": {
+      "passed": "Passed",
+      "failed": "Failed",
+      "undecided": "Undecided"
+    },
+    "signer": "Answered by",
+    "signerHint": "From the client's list of signatories.",
+    "method": "Proof",
+    "methodHint": "A spoken approval does not count.",
+    "date": "Answered on",
+    "number": "Addendum number",
+    "proof": "Proof file or link",
+    "proofHint": "Kemudi keeps a copy and its hash, also when the attachment is deleted later.",
+    "proofPriced": "Kept in Kemudi and not attached to the card, because it holds the price.",
+    "notes": "Notes",
+    "submit": "Record answer",
+    "saved": "Answer recorded"
+  },
+  "proof": {
+    "addFile": "Add file",
+    "link": "or paste a link",
+    "notLink": "A link starts with https://"
+  },
+  "request": {
+    "title": "New request",
+    "kind": "What is it?",
+    "kinds": {
+      "request": "Client's request",
+      "incident": "Production incident",
+      "own": "Our own work"
+    },
+    "kindHint": {
+      "request": "Goes to Intake. Label it before you leave the card.",
+      "incident": "Goes straight to the Expedite lane.",
+      "own": "Goes to Intake: a product idea, skills, tech debt.",
+      "ownClient": "Goes to Intake as Intangible work: skills, tech debt. No gates, and it never takes the pod's place."
+    },
+    "subject": "Title, in the client's words",
+    "subjectOwn": "Title",
+    "subjectHint": "E.g. \"Monthly report can be downloaded as Excel\". No internal terms.",
+    "quote": "The request, as written",
+    "quoteHint": "It stays as it is; an addendum quotes it.",
+    "symptoms": "Symptoms, when it started, impact",
+    "source": "Came in by",
+    "received": "Received on",
+    "by": "Requested by",
+    "position": "Position",
+    "proof": "Proof",
+    "proofHint": "Screenshot, email or minutes. You can paste a screenshot here.",
+    "related": "Came up in bet #",
+    "relatedHint": "After that bet's sign-off it counts as new scope.",
+    "due": "Fixed date",
+    "dueHint": "Only for a contract milestone, BAST or tender demo.",
+    "save": "Record request",
+    "saved": "#{{ref}} is in Kemudi",
+    "savedPlain": "#{{ref}} recorded. Attach the proof on the card.",
+    "savePlain": "Record it without Kemudi AI",
+    "queued": "Another Expedite is active. This one waits in Intake for the Delivery Manager.",
+    "tell": "Tell the client it is recorded, within one working day:",
+    "tellIncident": "First message to the client, within 30 minutes:",
+    "open": "Open card"
+  },
+  "board": {
+    "aiDown": "Kemudi AI does not answer: cards move, but signals and gates are missing for now.",
+    "requests": "Requests",
+    "newRequest": "New request",
+    "noRequests": "No requests. What is not recorded here counts as never asked.",
+    "cell": "{{stage}}, {{row}}",
+    "noPod": "No pod yet",
+    "withClient_one": "{{count}} with the client",
+    "withClient_other": "{{count}} with the client",
+    "active": "Active",
+    "over": "over the limit"
+  },
+  "bet": {
+    "title": "Bet",
+    "kind": {
+      "small": "Small change",
+      "expedite": "Expedite"
+    },
+    "fromTo": "from {{from}} to {{to}}",
+    "measured": "measured by {{by}}",
+    "empty": "The bet card is empty. G0 needs a problem, an outcome metric and a target.",
+    "edit": "Edit bet",
+    "fill": "Fill in the bet card",
+    "copyBet": "Copy bet card",
+    "copySpec": "Copy spec template",
+    "copyG3": "Copy G3 note"
+  },
+  "tests": {
+    "passing": "Acceptance tests passing",
+    "passed": "Tests passing",
+    "of": "of",
+    "total": "All acceptance tests",
+    "counted": "counted {{when}}"
+  },
+  "do": {
+    "decideG0": "Decide at G0",
+    "record": "Record {{gate}}",
+    "recordAsk": "Record the question",
+    "tellAm": "Passed on to the AM",
+    "reminded": "Reminder sent",
+    "noted": "Noted on the card",
+    "warnDm": "Warn the Delivery Manager",
+    "warned": "The Delivery Manager is notified"
+  },
+  "next": {
+    "title": "Next",
+    "gate": "Next: {{gate}}",
+    "ready": "{{ready}} of {{of}} ready",
+    "waitsForPod": "G0 passed. Pull it into Shaping when {{pod}} has room.",
+    "pull": "Pull into Shaping",
+    "askSignoff": "G1 passed. The client signs next.",
+    "closeNotes": "The client approved with notes. Close them under Client; the card then moves to Ready.",
+    "restarted": "#{{ref}} is back in Requests. G0 decides on it again.",
+    "ask": "Ask for sign-off",
+    "locked": "Direction locked and signed. The appetite starts in Building.",
+    "build": "Start building",
+    "uat": "Everything merged? Send the UAT to the client.",
+    "sendUat": "Send UAT",
+    "release": "G2 passed. Release in the agreed window, not on a Friday afternoon.",
+    "released": "Live. G3 is planned in two weeks.",
+    "released_button": "Record release"
+  },
+  "client": {
+    "title": "Client",
+    "sponsor": "Sponsor",
+    "ask": "Ask for clarification",
+    "noQuote": "No quote recorded.",
+    "requested": "{{by}}, by {{source}}, {{date}}",
+    "related": "came up in #{{ref}}",
+    "waiting": "Asked {{asked}}, to {{recipient}}. Due {{due}}.",
+    "remindedOn": "Reminded {{date}}",
+    "recordAnswer": "Record answer",
+    "reminderText": "Reminder text",
+    "took_one": "after {{count}} working day",
+    "took_other": "after {{count}} working days",
+    "counts": "{{passed}} passed, {{failed}} failed, {{undecided}} undecided",
+    "notesDone": "What was done about the notes?",
+    "closeNotes": "Close notes"
+  },
+  "decisions": {
+    "title": "Decisions",
+    "behalf": "{{owner}}, recorded by {{by}}",
+    "open": "Passed without {{items}}: {{reason}}"
+  },
+  "cr": {
+    "state": {
+      "recorded": "Recorded",
+      "estimating": "Being estimated",
+      "deciding": "Waiting for our decision",
+      "offered": "Offered",
+      "drafting": "Addendum being drafted",
+      "signing": "Addendum being signed",
+      "signed": "Signed",
+      "postponed": "Postponed",
+      "rejected": "Rejected",
+      "free": "Given away",
+      "withdrawn": "Withdrawn"
+    },
+    "turn": {
+      "recorded": "The pod estimates it within 2 working days. Work on it is held.",
+      "estimating": "The pod estimates it within 2 working days. Work on it is held.",
+      "deciding": "The Delivery Manager decides with the account manager, within 2 working days.",
+      "offered": "The client decides. Work on it is held.",
+      "drafting": "The client agreed. PD Business drafts the addendum within 2 working days.",
+      "signing": "Both parties sign. Then the card is ready for Monday's bet review.",
+      "postponed": "Postponed. Reopen it for a fresh estimate."
+    },
+    "due": "due {{date}}",
+    "scope_in": "Included",
+    "scope_out": "Not included",
+    "schedule_effect": "Effect on the schedule and running bets",
+    "scheduleHint": "What is delayed when this CR is taken.",
+    "sendOffer": "Offer to the client",
+    "sendAddendum": "Send addendum",
+    "askInterim": "Ask for interim approval",
+    "reopen": "Estimate again",
+    "annex": "Download annex",
+    "forDays": "for {{days}} person-days",
+    "breakdown": "People {{human}}, risk buffer {{buffer}}, AI {{ai}}",
+    "line": "Work",
+    "role": "Role",
+    "days": "Days",
+    "rate": "Rate (Rp)",
+    "lines": {
+      "spec": "Discovery and spec",
+      "steering": "Steering the agent, fixes",
+      "review": "Review and verification",
+      "integration": "Integration, deployment",
+      "uat": "UAT and BAST",
+      "hypercare": "Hypercare"
+    },
+    "addSame": "Add another role: {{line}}",
+    "ai": "AI cost (Rp)",
+    "aiHint": "A line of its own, also for the client.",
+    "buffer": "Risk buffer (%)",
+    "bufferHint": "Empty: {{pct}}% for Tier {{tier}}. The client sees it inside the lines.",
+    "total": "Total",
+    "ppn": "excluding VAT",
+    "note": "Note",
+    "noteHint": "Needed when there is no review or UAT.",
+    "submit": "Submit for decision",
+    "saveDraft": "Save draft",
+    "submitted": "Submitted to the Delivery Manager",
+    "am": {
+      "agree": "{{name}} (AM) agrees",
+      "object": "{{name}} (AM) objects",
+      "silent": "The account manager did not answer within 2 working days",
+      "yours": "Your view as account manager",
+      "note": "Note",
+      "waiting": "The account manager has not answered yet.",
+      "agree_button": "Agree",
+      "object_button": "Object"
+    },
+    "outcome": {
+      "accept": "Accept",
+      "negotiate": "Estimate again",
+      "postpone": "Postpone",
+      "reject": "Reject",
+      "free": "Give away"
+    },
+    "outcomeHint": {
+      "accept": "The AM offers it to the client. This version is locked.",
+      "negotiate": "Back to the pod with your note.",
+      "postpone": "Say until when in the reason.",
+      "reject": "The request is archived.",
+      "free": "Work may start without an addendum. The total given away is counted."
+    },
+    "withdraw": "Withdraw the CR",
+    "withdrawHint": "Let the client know. After this the card's label can change.",
+    "pmo": "PMO's decision (reference)",
+    "decide": "Record decision"
+  }
+}

@@ -1,0 +1,29 @@
+# Aturan perubahan untuk repo ini. Dibaca dari branch utama oleh CI
+# (.kemudi/check.py) dan oleh Awak, jadi sebuah PR tidak bisa melonggarkan
+# aturannya sendiri. Perubahan file ini Tier 3: Tech Anchor yang menyetujui.
+#
+# Pola: `*` berhenti di satu folder, `**` menembus folder.
+
+# Baris tambah + hapus per PR. File buatan mesin (lockfile, *.gen.*) tidak dihitung.
+max_lines = 400
+
+# Selain tests/acceptance/, .kemudi/, CI, CODEOWNERS, dan AGENTS.md, yang
+# selalu terlarang untuk agent.
+protected = []
+
+# Boleh ditambah, tidak boleh diubah setelah merge.
+append_only = ["**/migrations/**"]
+
+# Auth, pembayaran, data pribadi, infrastruktur, skema: diperiksa Tech Anchor.
+tier3 = [
+  "**/auth/**", "**/login*", "**/payment*/**", "**/migrations/**",
+  "infra/**", "**/Dockerfile*", "**/docker-compose*", "**/*.tf",
+  ".github/**", ".gitlab-ci.yml", ".kemudi/**",
+]
+
+# Copy, konfigurasi ringan, test, dokumentasi: satu pemeriksa di pod.
+tier1 = ["docs/**", "**/*.md", "**/locales/**", "tests/**", "**/*.test.*", "**/*.spec.*"]
+
+# Yang boleh diubah PD Business lewat agent, maksimal 100 baris.
+# Menambah path di sini perlu persetujuan Tech Anchor.
+safe_zone = ["**/locales/**", "docs/**"]

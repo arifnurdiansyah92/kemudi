@@ -3,9 +3,20 @@ name: orchestrator
 on:
   push:
     branches: [main]
-    paths: ['apps/orchestrator/**', '.github/workflows/orchestrator.yml']
+    paths:
+      - 'apps/orchestrator/**'
+      # Tested there too: the runner's operations and the pod scripts.
+      - 'infra/runner/**'
+      - 'scripts/*.py'
+      - 'docs/pod/repo-kit/**'
+      - '.github/workflows/orchestrator.yml'
   pull_request:
-    paths: ['apps/orchestrator/**', '.github/workflows/orchestrator.yml']
+    paths:
+      - 'apps/orchestrator/**'
+      - 'infra/runner/**'
+      - 'scripts/*.py'
+      - 'docs/pod/repo-kit/**'
+      - '.github/workflows/orchestrator.yml'
 
 defaults:
   run:
@@ -21,3 +32,4 @@ jobs:
           version: '0.9.7'
       - run: uv sync --frozen
       - run: uv run pytest -q
+      - run: uv run pytest -q ../../infra/runner

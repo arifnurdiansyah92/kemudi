@@ -140,17 +140,61 @@ def _is_heading(line: str) -> bool:
     )
 
 
+# "PASAL 4", "Pasal 4.", "BAB II", "Article 3 Payment": the number people cite.
+_ARTICLE = re.compile(
+    r"^(?P<number>(?:pasal|bab|article|chapter|section)\s+(?:\d{1,3}|[IVXLC]{1,7}))\b"
+    r"\s*[.:\u2013\u2014-]?\s*(?P<title>.*)$", re.I)
+_SMALL_WORDS = {"dan", "atau", "di", "ke", "dari", "yang", "untuk", "dengan", "serta", "atas",
+                "oleh", "para", "and", "or", "of", "the", "for", "to", "in", "on", "by", "with"}
+# A line that ends like this continues on the next one: "...diatur dalam / Pasal 4".
+_RUNS_ON = re.compile(r"(?:\b(?:dalam|pada|di|dengan|dan|atau|sesuai|menurut|dari|oleh|per|"
+                      r"in|of|under|and|or|with|by|to)|,)$", re.I)
+
+
+def _is_title(line: str) -> bool:
+    """A short line written as a title: capitals, or Title Case."""
+    if not line or len(line) > 70 or not line[0].isupper() or line[-1] in ".;,:":
+        return False
+    words = [w.strip("()/&,-") for w in line.split()]
+    words = [w for w in words if w]
+    return len(words) <= 10 and all(
+        w[0].isupper() or w[0].isdigit() or w.lower() in _SMALL_WORDS for w in words)
+
+
+def _article(lines: list[str], i: int) -> tuple[str, int] | None:
+    """(section title, lines used) when line `i` opens a numbered article, with
+    its title on the same line or the next one. A mention of an article in
+    running text ("...dalam / Pasal 4 ayat (2)") is not one."""
+    m = _ARTICLE.match(lines[i])
+    if m is None or (i and _RUNS_ON.search(lines[i - 1])):
+        return None
+    number, title = m["number"], m["title"].strip()
+    if title:
+        return (f"{number} {title}", 1) if _is_title(title) else None
+    following = lines[i + 1] if i + 1 < len(lines) else ""
+    if following[:1].islower():
+        return None
+    if _is_title(following) and _ARTICLE.match(following) is None:
+        return f"{number} {following}", 2
+    return number, 1
+
+
 def split_sections(text: str) -> list[Section]:
     lines = _drop_page_headers([l for l in text.splitlines() if l.strip()])
     sections: list[tuple[str, list[str]]] = []
     title, body = "", []
-    for line in lines:
-        if _is_heading(line):
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        heading = _article(lines, i) or ((line, 1) if _is_heading(line) else None)
+        if heading:
             if body or title:
                 sections.append((title, body))
-            title, body = line, []
+            title, body = heading[0], []
+            i += heading[1]
         else:
             body.append(line)
+            i += 1
     if body or title:
         sections.append((title, body))
     return [

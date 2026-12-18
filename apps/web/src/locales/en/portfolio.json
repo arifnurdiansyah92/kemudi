@@ -1,4 +1,7 @@
 {
+  "pod": {
+    "label": "Pod workflow"
+  },
   "title": "Portfolio",
   "intro": "Every running project on one screen: delivery, scope and Awak, with the reason behind each colour.",
   "superadminOnly": "The portfolio is for superadmins: Taiga superusers and the Kemudi admins in KEMUDI_ADMIN_USER_IDS.",

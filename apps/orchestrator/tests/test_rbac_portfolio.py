@@ -238,6 +238,29 @@ def test_portfolio_aggregates_every_project(client):
     assert b["awak"]["enabled"] is False and b["usage"]["used_ratio"] is None
 
 
+def test_portfolio_counts_cards_and_only_agreed_change_requests(client):
+    """A card checked twice is one change request, and "disagree" without a
+    corrected label is undecided, not an agreed change request."""
+    seed(client, "alpha")
+    with client.S() as s:
+        base = s.query(BaselineVersion).first()
+
+        def check(ref, label, verdict=None, corrected=None, price=0):
+            s.add(CrCheck(project_slug="alpha", ticket_kind="userstory", ticket_ref=ref,
+                          baseline_version_id=base.id, label=label, verdict=verdict,
+                          corrected_label=corrected, price_idr=price, checked_by="pm"))
+            s.commit()
+
+        check(1, "cr_candidate", "disagree", None, 5_000_000)
+        check(2, "cr_candidate", "agree", None, 1_000_000)
+        check(2, "cr_candidate", "agree", None, 1_000_000)
+        cr = collect(s)["projects"]["alpha"]["cr"]
+    assert cr["total"] == 2
+    assert cr["agreed_cr"] == 1 and cr["agreed_cr_value_idr"] == 1_000_000
+    assert cr["cr_candidate"] == 1 and cr["needs_clarification"] == 1
+    assert cr["unreviewed"] == 0
+
+
 def test_portfolio_filter_is_remembered_per_superadmin(client):
     assert client.get("/portfolio", headers=SUPER).json()["excluded"] == []
     r = client.put("/portfolio/excluded", headers=SUPER, json={"excluded": ["beta", " alpha ", "beta"]})

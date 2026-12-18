@@ -184,6 +184,28 @@ def test_happy_path_reads_proposes_proves_and_is_ready(tmp_path, repo, project_h
     assert setup.SetupRunner(w).next_run() is None
 
 
+def test_another_projects_run_between_two_steps(tmp_path, repo, project_host):
+    """The workspace holds one project at a time: the checkouts are made again
+    for the agent, and the screenshot is kept outside."""
+    w, sessions, settings, runner, agent, run_id, _ = make(tmp_path, repo)
+    ws = Path(settings.workspace_dir)
+    drive(w, sessions, run_id, until=("reading",))
+    w.clear_workspace("lain")
+    assert not list(ws.iterdir())
+    (ws / "lain" / "us-1").mkdir(parents=True)
+    seen, real = [], agent.run
+
+    def look(*a, **kw):
+        seen.extend(sorted(p.relative_to(ws).as_posix() for p in ws.glob("*/*/*")))
+        return real(*a, **kw)
+
+    agent.run = look
+    assert drive(w, sessions, run_id)[-1] == "ready"
+    assert seen == ["kemudi/setup/kemudi"]
+    w.clear_workspace("lain")
+    assert setup.kept_shot(settings, run_id).read_bytes() == PNG
+
+
 def test_invalid_runbook_goes_back_to_the_agent_then_fails(tmp_path, repo, project_host):
     bad = copy.deepcopy(RB)
     bad["qa"]["service"] = "api"

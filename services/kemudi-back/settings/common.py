@@ -357,6 +357,8 @@ INSTALLED_APPS = [
     "taiga.webhooks",
     "taiga.importers",
 
+    "kemudi_flow",  # Kemudi: the pod workflow (kemudi_flow/__init__.py)
+
     "djmail",
     "django_jinja",
     "django_jinja.contrib._humanize",

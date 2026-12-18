@@ -55,6 +55,15 @@ interruption while `kemudi-back` restarts and migrates.
   image against a database a newer one has migrated is not supported and may
   fail or corrupt data.
 
+### To this version from 1.1
+
+- **GitHub webhooks need their secret.** Kemudi now refuses a GitHub delivery
+  when the project has no secret, and when the signature does not match. If
+  cards stopped moving from commits, open Project settings, Integrations,
+  GitHub, and copy the secret into the repository's webhook.
+- The board gets new tables (`kemudi_flow`); nothing changes on a project
+  until somebody turns the pod workflow on there.
+
 ### Rolling back
 
 Rollback means restoring the backup taken before the upgrade:

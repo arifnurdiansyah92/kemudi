@@ -26,29 +26,32 @@ export function CustomFields({
   kind,
   item,
   editable,
+  hidden,
 }: {
   project: Project
   kind: ItemKind
   item: Item
   editable: boolean
+  /** Fields shown elsewhere on the sheet (the bet card on a pod project). */
+  hidden?: number[]
 }) {
   const { t } = useTranslation('item')
-  const attributes = useCustomAttributes(project, kind)
-  const hasAttributes = (attributes.data?.length ?? 0) > 0
+  const all = useCustomAttributes(project, kind)
+  const attributes = (all.data ?? []).filter((a) => !hidden?.includes(a.id))
+  const hasAttributes = attributes.length > 0
   const values = useCustomValues(kind, item.id, hasAttributes)
   const update = useUpdateCustomValues(kind, item.id)
 
   if (!hasAttributes || !values.data) return null
   const current = values.data.attributes_values
 
-  const save = (id: number, value: Value) =>
-    update.mutate({ ...current, [id]: value })
+  const save = (id: number, value: Value) => update.mutate({ [id]: value })
 
   return (
     <section className='border-t px-6 py-5'>
       <h3 className='mb-3 text-sm font-semibold'>{t('customFields.title')}</h3>
       <dl className='grid grid-cols-[minmax(7rem,max-content)_1fr] items-start gap-x-4 gap-y-3 text-sm'>
-        {attributes.data!.map((attr) => (
+        {attributes.map((attr) => (
           <div key={attr.id} className='contents'>
             <dt
               className='pt-1.5 text-muted-foreground'

@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { usePodConfig } from '@/lib/pod/queries'
 import { cn } from '@/lib/utils'
 import { AppHeader } from '@/components/layout/app-header'
 import { Main } from '@/components/layout/main'
@@ -8,6 +9,7 @@ import { useProject } from '@/features/project/use-project'
 /** Route segment and its nav label key in the admin namespace. */
 const SECTIONS = [
   ['general', 'nav.general'],
+  ['pod-workflow', 'nav.podWorkflow'],
   ['members', 'nav.members'],
   ['roles', 'nav.roles'],
   ['attributes', 'nav.values'],
@@ -25,6 +27,9 @@ export function ProjectSettingsLayout() {
   const project = useProject()
   const path = useLocation({ select: (l) => l.pathname })
   const current = SECTIONS.find(([key]) => path.includes(`/settings/${key}`))
+  // The pod workflow has no sprints to open or close.
+  const pod = usePodConfig(project.id).data?.enabled
+  const shown = SECTIONS.filter(([key]) => !(pod && key === 'sprint-access'))
 
   return (
     <>
@@ -54,7 +59,7 @@ export function ProjectSettingsLayout() {
               className='min-w-0 lg:sticky lg:top-20 lg:self-start'
             >
               <ul className='flex gap-1 overflow-x-auto lg:flex-col'>
-                {SECTIONS.map(([key, label]) => (
+                {shown.map(([key, label]) => (
                   <li key={key}>
                     <Link
                       to={

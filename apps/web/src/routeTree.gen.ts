@@ -13,6 +13,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedSkillsRouteImport } from './routes/_authenticated/skills'
 import { Route as AuthenticatedPortfolioRouteImport } from './routes/_authenticated/portfolio'
+import { Route as AuthenticatedFlowRouteImport } from './routes/_authenticated/flow'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
 import { Route as errors500RouteImport } from './routes/(errors)/500'
 import { Route as errors404RouteImport } from './routes/(errors)/404'
@@ -66,6 +67,7 @@ import { Route as AuthenticatedPSlugSettingsWebhooksRouteImport } from './routes
 import { Route as AuthenticatedPSlugSettingsTagsRouteImport } from './routes/_authenticated/p/$slug/settings/tags'
 import { Route as AuthenticatedPSlugSettingsSprintAccessRouteImport } from './routes/_authenticated/p/$slug/settings/sprint-access'
 import { Route as AuthenticatedPSlugSettingsRolesRouteImport } from './routes/_authenticated/p/$slug/settings/roles'
+import { Route as AuthenticatedPSlugSettingsPodWorkflowRouteImport } from './routes/_authenticated/p/$slug/settings/pod-workflow'
 import { Route as AuthenticatedPSlugSettingsMembersRouteImport } from './routes/_authenticated/p/$slug/settings/members'
 import { Route as AuthenticatedPSlugSettingsIntegrationsRouteImport } from './routes/_authenticated/p/$slug/settings/integrations'
 import { Route as AuthenticatedPSlugSettingsGeneralRouteImport } from './routes/_authenticated/p/$slug/settings/general'
@@ -91,6 +93,11 @@ const AuthenticatedSkillsRoute = AuthenticatedSkillsRouteImport.update({
 const AuthenticatedPortfolioRoute = AuthenticatedPortfolioRouteImport.update({
   id: '/portfolio',
   path: '/portfolio',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedFlowRoute = AuthenticatedFlowRouteImport.update({
+  id: '/flow',
+  path: '/flow',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const errors503Route = errors503RouteImport.update({
@@ -392,6 +399,12 @@ const AuthenticatedPSlugSettingsRolesRoute =
     path: '/roles',
     getParentRoute: () => AuthenticatedPSlugSettingsRouteRoute,
   } as any)
+const AuthenticatedPSlugSettingsPodWorkflowRoute =
+  AuthenticatedPSlugSettingsPodWorkflowRouteImport.update({
+    id: '/pod-workflow',
+    path: '/pod-workflow',
+    getParentRoute: () => AuthenticatedPSlugSettingsRouteRoute,
+  } as any)
 const AuthenticatedPSlugSettingsMembersRoute =
   AuthenticatedPSlugSettingsMembersRouteImport.update({
     id: '/members',
@@ -448,6 +461,7 @@ export interface FileRoutesByFullPath {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/flow': typeof AuthenticatedFlowRoute
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/skills': typeof AuthenticatedSkillsRoute
   '/p/$slug': typeof AuthenticatedPSlugRouteRouteWithChildren
@@ -488,6 +502,7 @@ export interface FileRoutesByFullPath {
   '/p/$slug/settings/general': typeof AuthenticatedPSlugSettingsGeneralRoute
   '/p/$slug/settings/integrations': typeof AuthenticatedPSlugSettingsIntegrationsRoute
   '/p/$slug/settings/members': typeof AuthenticatedPSlugSettingsMembersRoute
+  '/p/$slug/settings/pod-workflow': typeof AuthenticatedPSlugSettingsPodWorkflowRoute
   '/p/$slug/settings/roles': typeof AuthenticatedPSlugSettingsRolesRoute
   '/p/$slug/settings/sprint-access': typeof AuthenticatedPSlugSettingsSprintAccessRoute
   '/p/$slug/settings/tags': typeof AuthenticatedPSlugSettingsTagsRoute
@@ -511,6 +526,7 @@ export interface FileRoutesByTo {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/flow': typeof AuthenticatedFlowRoute
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/skills': typeof AuthenticatedSkillsRoute
   '/': typeof AuthenticatedIndexRoute
@@ -550,6 +566,7 @@ export interface FileRoutesByTo {
   '/p/$slug/settings/general': typeof AuthenticatedPSlugSettingsGeneralRoute
   '/p/$slug/settings/integrations': typeof AuthenticatedPSlugSettingsIntegrationsRoute
   '/p/$slug/settings/members': typeof AuthenticatedPSlugSettingsMembersRoute
+  '/p/$slug/settings/pod-workflow': typeof AuthenticatedPSlugSettingsPodWorkflowRoute
   '/p/$slug/settings/roles': typeof AuthenticatedPSlugSettingsRolesRoute
   '/p/$slug/settings/sprint-access': typeof AuthenticatedPSlugSettingsSprintAccessRoute
   '/p/$slug/settings/tags': typeof AuthenticatedPSlugSettingsTagsRoute
@@ -576,6 +593,7 @@ export interface FileRoutesById {
   '/(errors)/404': typeof errors404Route
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
+  '/_authenticated/flow': typeof AuthenticatedFlowRoute
   '/_authenticated/portfolio': typeof AuthenticatedPortfolioRoute
   '/_authenticated/skills': typeof AuthenticatedSkillsRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
@@ -617,6 +635,7 @@ export interface FileRoutesById {
   '/_authenticated/p/$slug/settings/general': typeof AuthenticatedPSlugSettingsGeneralRoute
   '/_authenticated/p/$slug/settings/integrations': typeof AuthenticatedPSlugSettingsIntegrationsRoute
   '/_authenticated/p/$slug/settings/members': typeof AuthenticatedPSlugSettingsMembersRoute
+  '/_authenticated/p/$slug/settings/pod-workflow': typeof AuthenticatedPSlugSettingsPodWorkflowRoute
   '/_authenticated/p/$slug/settings/roles': typeof AuthenticatedPSlugSettingsRolesRoute
   '/_authenticated/p/$slug/settings/sprint-access': typeof AuthenticatedPSlugSettingsSprintAccessRoute
   '/_authenticated/p/$slug/settings/tags': typeof AuthenticatedPSlugSettingsTagsRoute
@@ -644,6 +663,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
+    | '/flow'
     | '/portfolio'
     | '/skills'
     | '/p/$slug'
@@ -684,6 +704,7 @@ export interface FileRouteTypes {
     | '/p/$slug/settings/general'
     | '/p/$slug/settings/integrations'
     | '/p/$slug/settings/members'
+    | '/p/$slug/settings/pod-workflow'
     | '/p/$slug/settings/roles'
     | '/p/$slug/settings/sprint-access'
     | '/p/$slug/settings/tags'
@@ -707,6 +728,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
+    | '/flow'
     | '/portfolio'
     | '/skills'
     | '/'
@@ -746,6 +768,7 @@ export interface FileRouteTypes {
     | '/p/$slug/settings/general'
     | '/p/$slug/settings/integrations'
     | '/p/$slug/settings/members'
+    | '/p/$slug/settings/pod-workflow'
     | '/p/$slug/settings/roles'
     | '/p/$slug/settings/sprint-access'
     | '/p/$slug/settings/tags'
@@ -771,6 +794,7 @@ export interface FileRouteTypes {
     | '/(errors)/404'
     | '/(errors)/500'
     | '/(errors)/503'
+    | '/_authenticated/flow'
     | '/_authenticated/portfolio'
     | '/_authenticated/skills'
     | '/_authenticated/'
@@ -812,6 +836,7 @@ export interface FileRouteTypes {
     | '/_authenticated/p/$slug/settings/general'
     | '/_authenticated/p/$slug/settings/integrations'
     | '/_authenticated/p/$slug/settings/members'
+    | '/_authenticated/p/$slug/settings/pod-workflow'
     | '/_authenticated/p/$slug/settings/roles'
     | '/_authenticated/p/$slug/settings/sprint-access'
     | '/_authenticated/p/$slug/settings/tags'
@@ -872,6 +897,13 @@ declare module '@tanstack/react-router' {
       path: '/portfolio'
       fullPath: '/portfolio'
       preLoaderRoute: typeof AuthenticatedPortfolioRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/flow': {
+      id: '/_authenticated/flow'
+      path: '/flow'
+      fullPath: '/flow'
+      preLoaderRoute: typeof AuthenticatedFlowRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/(errors)/503': {
@@ -1245,6 +1277,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPSlugSettingsRolesRouteImport
       parentRoute: typeof AuthenticatedPSlugSettingsRouteRoute
     }
+    '/_authenticated/p/$slug/settings/pod-workflow': {
+      id: '/_authenticated/p/$slug/settings/pod-workflow'
+      path: '/pod-workflow'
+      fullPath: '/p/$slug/settings/pod-workflow'
+      preLoaderRoute: typeof AuthenticatedPSlugSettingsPodWorkflowRouteImport
+      parentRoute: typeof AuthenticatedPSlugSettingsRouteRoute
+    }
     '/_authenticated/p/$slug/settings/members': {
       id: '/_authenticated/p/$slug/settings/members'
       path: '/members'
@@ -1330,6 +1369,7 @@ interface AuthenticatedPSlugSettingsRouteRouteChildren {
   AuthenticatedPSlugSettingsGeneralRoute: typeof AuthenticatedPSlugSettingsGeneralRoute
   AuthenticatedPSlugSettingsIntegrationsRoute: typeof AuthenticatedPSlugSettingsIntegrationsRoute
   AuthenticatedPSlugSettingsMembersRoute: typeof AuthenticatedPSlugSettingsMembersRoute
+  AuthenticatedPSlugSettingsPodWorkflowRoute: typeof AuthenticatedPSlugSettingsPodWorkflowRoute
   AuthenticatedPSlugSettingsRolesRoute: typeof AuthenticatedPSlugSettingsRolesRoute
   AuthenticatedPSlugSettingsSprintAccessRoute: typeof AuthenticatedPSlugSettingsSprintAccessRoute
   AuthenticatedPSlugSettingsTagsRoute: typeof AuthenticatedPSlugSettingsTagsRoute
@@ -1351,6 +1391,8 @@ const AuthenticatedPSlugSettingsRouteRouteChildren: AuthenticatedPSlugSettingsRo
       AuthenticatedPSlugSettingsIntegrationsRoute,
     AuthenticatedPSlugSettingsMembersRoute:
       AuthenticatedPSlugSettingsMembersRoute,
+    AuthenticatedPSlugSettingsPodWorkflowRoute:
+      AuthenticatedPSlugSettingsPodWorkflowRoute,
     AuthenticatedPSlugSettingsRolesRoute: AuthenticatedPSlugSettingsRolesRoute,
     AuthenticatedPSlugSettingsSprintAccessRoute:
       AuthenticatedPSlugSettingsSprintAccessRoute,
@@ -1414,6 +1456,7 @@ const AuthenticatedPSlugRouteRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRouteWithChildren
+  AuthenticatedFlowRoute: typeof AuthenticatedFlowRoute
   AuthenticatedPortfolioRoute: typeof AuthenticatedPortfolioRoute
   AuthenticatedSkillsRoute: typeof AuthenticatedSkillsRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
@@ -1431,6 +1474,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSettingsRouteRoute: AuthenticatedSettingsRouteRouteWithChildren,
+  AuthenticatedFlowRoute: AuthenticatedFlowRoute,
   AuthenticatedPortfolioRoute: AuthenticatedPortfolioRoute,
   AuthenticatedSkillsRoute: AuthenticatedSkillsRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,

@@ -1,7 +1,23 @@
 {
+  "changes": {
+    "empty": "No change requests yet. Label a request as CR candidate to start one.",
+    "cr": "Change request",
+    "state": "State",
+    "due": "Due",
+    "value": "Value",
+    "agreed": "{{amount}} offered or agreed",
+    "free": "{{amount}} given away",
+    "share": "{{share}} of the contract",
+    "over": {
+      "agreed": "Over the limit, so the PMO decides.",
+      "free": "A lot was given away; raise it in the bet review."
+    },
+    "noValue": "Fill in the contract value in the pod workflow settings to see the share."
+  },
   "title": "Contract",
   "intro": "The contract is the baseline every request is measured against. Kemudi AI suggests; a project admin decides.",
   "tabs": {
+    "changes": "CRs",
     "contract": "Contract",
     "baseline": "Baseline",
     "backtest": "Backtest",

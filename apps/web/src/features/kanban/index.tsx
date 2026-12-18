@@ -22,6 +22,7 @@ import {
 } from '@dnd-kit/sortable'
 import { ChevronsLeftRight, ChevronsRightLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { usePodConfig } from '@/lib/pod/queries'
 import { api } from '@/lib/taiga/client'
 import { useKanbanMove, useStories } from '@/lib/taiga/queries'
 import type {
@@ -40,6 +41,7 @@ import { Main } from '@/components/layout/main'
 import { applyFilters, emptyFilters } from '@/features/filters/apply'
 import { assigneeFacet, epicFacet, tagFacet } from '@/features/filters/facets'
 import { FilterBar } from '@/features/filters/filter-bar'
+import { PodBoard } from '@/features/pod/pod-board'
 import { can, useProject } from '@/features/project/use-project'
 import { StatusDot } from '@/features/story/parts'
 import { QuickAdd } from '@/features/story/quick-add'
@@ -84,6 +86,7 @@ export function Kanban() {
   const project = useProject()
   const stories = useStories(project.id)
   const lanes = useSwimlanes(project.id)
+  const pod = usePodConfig(project.id)
   const [showArchived, setShowArchived] = useState(false)
   const archived = useArchivedStories(project.id, showArchived)
   const move = useKanbanMove(project)
@@ -292,6 +295,17 @@ export function Kanban() {
               {t('common:actions.retry')}
             </button>
           </p>
+        ) : pod.isPending ? (
+          <Skeleton className='h-64 w-full' />
+        ) : pod.data?.enabled ? (
+          <PodBoard
+            project={project}
+            config={pod.data}
+            stories={loading ? undefined : visible}
+            editable={editable}
+            density={density}
+            showArchived={showArchived}
+          />
         ) : (
           <DndContext
             sensors={sensors}

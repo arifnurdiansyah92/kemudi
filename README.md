@@ -49,6 +49,14 @@ delivery team.
 | **Retrospective scope audit** | Historical requests from a completed or running project can be replayed against the baseline and compared with the decisions actually made, revealing unbilled change and measuring how far the classification can be trusted before it is relied upon. |
 | **Intake** | Briefs, meeting notes, client emails and documents are converted into draft user stories with acceptance criteria, in English or Bahasa Indonesia, for review before they enter the backlog. |
 
+### Delivery in pods
+
+| Capability | Description |
+|---|---|
+| **Pod workflow** | For teams that work in bets instead of sprints. A board from Intake to Reviewed with one lane per pod, work-in-progress limits that hold across projects, an appetite clock that stops while the client decides, and four gates with their evidence. Turned on per project, with a preview and an undo. |
+| **Client decisions on record** | Every sign-off is kept with who answered, when and the proof, and reminders follow the agreed response time. A request outside the contract becomes a change request with an estimate, a decision, an offer and a ready addendum annex. |
+| **Flow page** | What the delivery manager has to decide today, which pod can take more work, what clients still owe, and eight numbers a month against a baseline. |
+
 ### AI-assisted delivery
 
 | Capability | Description |

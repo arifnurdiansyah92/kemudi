@@ -36,6 +36,7 @@ def _skill_dirs(tmp_path, monkeypatch):
     monkeypatch.setenv("KEMUDI_AWAK_SKILLS_DIR", str(tmp_path / "awak-skills"))
     monkeypatch.setenv("KEMUDI_AWAK_PROFILES_DIR", str(tmp_path / "awak-profiles"))
     monkeypatch.setenv("KEMUDI_AWAK_PROFILE_WAIT_S", "0")
+    monkeypatch.setenv("KEMUDI_EVIDENCE_DIR", str(tmp_path / "evidence"))
 
 
 @pytest.fixture
