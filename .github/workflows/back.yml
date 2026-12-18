@@ -24,17 +24,19 @@ defaults:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60  # the suite takes about 30 minutes on a hosted runner
     services:
       postgres:
         image: postgres:16.16-alpine
         env:
+          # tests/config.py connects as postgres when GITHUB_WORKFLOW is set.
+          # A throwaway database: any password is taken.
           POSTGRES_DB: taiga
-          POSTGRES_USER: taiga
-          POSTGRES_PASSWORD: taiga
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U taiga" --health-interval 5s
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
           --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v4
